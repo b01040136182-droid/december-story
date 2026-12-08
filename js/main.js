@@ -1,8 +1,8 @@
-import { AssetLoader } from './assets.js?v=2';
-import { AudioManager } from './audio.js?v=2';
-import { InputManager } from './input.js?v=2';
-import { DialogueManager } from './dialogue.js?v=2';
-import { SceneManager } from './scenes.js?v=2';
+import { AssetLoader } from './assets.js?v=3';
+import { AudioManager } from './audio.js?v=3';
+import { InputManager } from './input.js?v=3';
+import { DialogueManager } from './dialogue.js?v=3';
+import { SceneManager } from './scenes.js?v=3';
 
 async function bootstrap() {
   const canvas = document.getElementById('game-canvas');
@@ -23,7 +23,7 @@ async function bootstrap() {
 
   const [, scenesResp] = await Promise.all([
     assets.loadAll(),
-    fetch('data/scenes.json?v=2')
+    fetch('data/scenes.json?v=3')
   ]);
   const scenesData = await scenesResp.json();
 
@@ -78,8 +78,11 @@ async function bootstrap() {
     chapterModal.classList.add('hidden');
   });
 
-  canvas.addEventListener('pointerdown', () => {
-    scenes.handleCanvasTap();
+  canvas.addEventListener('pointerdown', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const cx = ((e.clientX - rect.left) / rect.width) * 360;
+    const cy = ((e.clientY - rect.top) / rect.height) * 640;
+    scenes.handleCanvasTap(cx, cy);
   });
 
   let lastTime = performance.now();
