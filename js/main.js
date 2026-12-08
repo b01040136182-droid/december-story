@@ -1,8 +1,8 @@
-import { AssetLoader } from './assets.js?v=4';
-import { AudioManager } from './audio.js?v=4';
-import { InputManager } from './input.js?v=4';
-import { DialogueManager } from './dialogue.js?v=4';
-import { SceneManager } from './scenes.js?v=4';
+import { AssetLoader } from './assets.js?v=5';
+import { AudioManager } from './audio.js?v=5';
+import { InputManager } from './input.js?v=5';
+import { DialogueManager } from './dialogue.js?v=5';
+import { SceneManager } from './scenes.js?v=5';
 
 async function bootstrap() {
   const canvas = document.getElementById('game-canvas');
@@ -23,7 +23,7 @@ async function bootstrap() {
 
   const [, scenesResp] = await Promise.all([
     assets.loadAll(),
-    fetch('data/scenes.json?v=4')
+    fetch('data/scenes.json?v=5')
   ]);
   const scenesData = await scenesResp.json();
 
@@ -63,7 +63,7 @@ async function bootstrap() {
         if (ch.id === 'title') {
           scenes.mode = 'title';
         } else if (ch.id === 'telegram') {
-          scenes.openTelegramPreview();
+          scenes.openTelegramMinigame();
         } else {
           scenes.startChapter(ch.id);
         }

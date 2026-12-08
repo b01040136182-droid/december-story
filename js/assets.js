@@ -21,7 +21,10 @@ export class AssetLoader {
         { key: 'girl_indoor', path: 'assets/girl/SPR_Girl_Indoor.png', w: 2336, h: 1752, color: '#d85b8a' },
         { key: 'girl_winter', path: 'assets/girl/SPR_Girl_Winter.png', w: 2336, h: 1752, color: '#a8446c' },
         { key: 'ui_dialogue', path: 'assets/UI_Dialogue_Box.png', w: 2720, h: 1530, color: '#24304d' },
-        { key: 'ui_icons', path: 'assets/UI_Interactions.png', w: 2336, h: 1752, color: '#3a4a70' }
+        { key: 'ui_icons', path: 'assets/UI_Interactions.png', w: 2336, h: 1752, color: '#3a4a70' },
+        { key: 'avatar_1', path: 'assets/avatars/avatar_1.png', w: 256, h: 256, color: '#355c7d' },
+        { key: 'avatar_2', path: 'assets/avatars/avatar_2.png', w: 256, h: 256, color: '#c06c84' },
+        { key: 'avatar_3', path: 'assets/avatars/avatar_3.png', w: 256, h: 256, color: '#6c5b7b' }
       ],
       audio: [
         { key: 'bgm_winter', path: 'assets/audio/bgm_winter.mp3', loop: true },

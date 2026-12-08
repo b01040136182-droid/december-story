@@ -1,3 +1,5 @@
+import { TelegramBotMinigame } from './minigames.js?v=5';
+
 export class SceneManager {
   constructor(assets, audio, dialogue, scenesData) {
     this.assets = assets;
@@ -5,8 +7,9 @@ export class SceneManager {
     this.dialogue = dialogue;
     this.data = scenesData;
 
-    this.mode = 'title'; // 'title' | 'explore' | 'telegram_preview'
+    this.mode = 'title'; // 'title' | 'explore' | 'minigame'
     this.currentChapterId = 'ch1';
+    this.minigame = null;
 
     this.player = {
       x: 146,
@@ -35,8 +38,17 @@ export class SceneManager {
     }
   }
 
-  openTelegramPreview() {
-    this.mode = 'telegram_preview';
+  openTelegramMinigame() {
+    this.mode = 'minigame';
+    this.minigame = new TelegramBotMinigame(
+      this.assets,
+      this.audio,
+      this.data.minigames.telegramBot,
+      () => {
+        this.minigame = null;
+        this.startChapter('ch1_girl_room');
+      }
+    );
   }
 
   handleCanvasTap(cx, cy) {
@@ -46,9 +58,8 @@ export class SceneManager {
       return;
     }
 
-    if (this.mode === 'telegram_preview') {
-      this.audio.playSfx('sfx_msg');
-      this.startChapter('ch1_girl_room');
+    if (this.mode === 'minigame' && this.minigame) {
+      this.minigame.handleTap(cx, cy);
       return;
     }
 
@@ -82,7 +93,7 @@ export class SceneManager {
     this.audio.playSfx('sfx_blip');
     if (hs.action === 'open_telegram') {
       this.dialogue.start(hs.dialogue, () => {
-        this.openTelegramPreview();
+        this.openTelegramMinigame();
       }, Boolean(ch.isWinter));
       return;
     }
@@ -100,11 +111,8 @@ export class SceneManager {
       return;
     }
 
-    if (this.mode === 'telegram_preview') {
-      if (input.justPressed('action')) {
-        this.audio.playSfx('sfx_msg');
-        this.startChapter('ch1_girl_room');
-      }
+    if (this.mode === 'minigame' && this.minigame) {
+      this.minigame.update(dt, input);
       return;
     }
 
@@ -205,22 +213,8 @@ export class SceneManager {
       return;
     }
 
-    if (this.mode === 'telegram_preview') {
-      const tgBg = this.assets.getImage('bg_telegram');
-      if (tgBg) ctx.drawImage(tgBg, 0, 0, 360, 640);
-
-      // Аккуратная плашка перехода к комнате Сони
-      ctx.fillStyle = 'rgba(13, 18, 36, 0.92)';
-      ctx.fillRect(28, 584, 304, 38);
-      ctx.strokeStyle = '#ffd580';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(28, 584, 304, 38);
-
-      ctx.fillStyle = '#ffd580';
-      ctx.font = 'bold 11px monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('[A] Отправить -> Комната Сони', 180, 603);
+    if (this.mode === 'minigame' && this.minigame) {
+      this.minigame.render(ctx);
       return;
     }
 

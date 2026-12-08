@@ -11,98 +11,149 @@ export class TelegramBotMinigame {
     this.msgIndex = 0;
     this.timeSkipTimer = 0;
     this.chatIndex = 0;
-    this.selectedFirstMsg = '';
     this.chatHistory = [];
+    this.noticeText = '';
+    this.noticeTimer = 0;
+  }
+
+  handleTap(cx, cy) {
+    if (this.phase === 'profiles') {
+      // Кнопка «Пропустить» (x: 42..172, y: 492..540)
+      if (cx >= 42 && cx <= 172 && cy >= 492 && cy <= 540) {
+        this.btnIndex = 0;
+        this.confirmProfileAction();
+        return;
+      }
+      // Кнопка «Написать» (x: 188..318, y: 492..540)
+      if (cx >= 188 && cx <= 318 && cy >= 492 && cy <= 540) {
+        this.btnIndex = 1;
+        this.confirmProfileAction();
+        return;
+      }
+    } else if (this.phase === 'pick_msg') {
+      const options = this.data.firstMessages;
+      for (let i = 0; i < options.length; i++) {
+        const y = 186 + i * 96;
+        if (cx >= 38 && cx <= 322 && cy >= y && cy <= y + 82) {
+          this.msgIndex = i;
+          this.sendSelectedMessage();
+          return;
+        }
+      }
+    } else if (this.phase === 'time_skip') {
+      if (this.timeSkipTimer >= 0.7) {
+        this.startChatPhase();
+      }
+    } else if (this.phase === 'chat') {
+      this.advanceChat();
+    }
+  }
+
+  confirmProfileAction() {
+    const current = this.data.profiles[this.profileIndex];
+    if (current.isSonya) {
+      if (this.btnIndex === 1) {
+        this.audio.playSfx('sfx_heart');
+        this.phase = 'pick_msg';
+        this.msgIndex = 0;
+      } else {
+        this.audio.playSfx('sfx_blip');
+        this.noticeText = 'Не-не, Соню точно нельзя пропускать! ❤';
+        this.noticeTimer = 2.0;
+        this.btnIndex = 1;
+      }
+    } else {
+      if (this.btnIndex === 1) {
+        this.audio.playSfx('sfx_blip');
+        this.noticeText = current.rejectHint || 'Хм, кажется, это не совсем то. Листаем дальше!';
+        this.noticeTimer = 1.8;
+      } else {
+        this.audio.playSfx('sfx_blip');
+        this.profileIndex++;
+        this.noticeText = '';
+        this.btnIndex = this.data.profiles[this.profileIndex]?.isSonya ? 1 : 0;
+      }
+    }
+  }
+
+  sendSelectedMessage() {
+    const msg = this.data.firstMessages[this.msgIndex];
+    this.chatHistory = [{ from: 'max', text: msg }];
+    this.audio.playSfx('sfx_msg');
+    this.phase = 'time_skip';
+    this.timeSkipTimer = 0;
+  }
+
+  startChatPhase() {
+    this.phase = 'chat';
+    this.chatIndex = 0;
+    this.advanceChat();
+  }
+
+  advanceChat() {
+    if (this.chatIndex < this.data.chatReplies.length) {
+      const line = this.data.chatReplies[this.chatIndex];
+      this.chatHistory.push(line);
+      this.chatIndex++;
+      this.audio.playSfx('sfx_msg');
+    } else {
+      this.audio.playSfx('sfx_heart');
+      this.onComplete();
+    }
   }
 
   update(dt, input) {
-    if (this.phase === 'profiles') {
-      const profiles = this.data.profiles;
-      const current = profiles[this.profileIndex];
+    if (this.noticeTimer > 0) {
+      this.noticeTimer = Math.max(0, this.noticeTimer - dt);
+      if (this.noticeTimer === 0) this.noticeText = '';
+    }
 
+    if (this.phase === 'profiles') {
       if (input.justPressed('left') || input.justPressed('up')) {
         this.btnIndex = 0;
         this.audio.playSfx('sfx_blip');
       } else if (input.justPressed('right') || input.justPressed('down')) {
         this.btnIndex = 1;
         this.audio.playSfx('sfx_blip');
-      }
-
-      if (input.justPressed('action')) {
-        if (current.isSonya) {
-          if (this.btnIndex === 1) {
-            this.audio.playSfx('sfx_heart');
-            this.phase = 'pick_msg';
-            this.msgIndex = 0;
-          } else {
-            // Соню нельзя пропустить :)
-            this.btnIndex = 1;
-            this.audio.playSfx('sfx_blip');
-          }
-        } else {
-          this.audio.playSfx('sfx_blip');
-          this.profileIndex++;
-          this.btnIndex = 0;
-        }
+      } else if (input.justPressed('action')) {
+        this.confirmProfileAction();
       }
     } else if (this.phase === 'pick_msg') {
-      const options = this.data.firstMessages;
+      const len = this.data.firstMessages.length;
       if (input.justPressed('up')) {
-        this.msgIndex = (this.msgIndex - 1 + options.length) % options.length;
+        this.msgIndex = (this.msgIndex - 1 + len) % len;
         this.audio.playSfx('sfx_blip');
       } else if (input.justPressed('down')) {
-        this.msgIndex = (this.msgIndex + 1) % options.length;
+        this.msgIndex = (this.msgIndex + 1) % len;
         this.audio.playSfx('sfx_blip');
       } else if (input.justPressed('action')) {
-        this.selectedFirstMsg = options[this.msgIndex];
-        this.chatHistory.push({ from: 'max', text: this.selectedFirstMsg });
-        this.audio.playSfx('sfx_msg');
-        this.phase = 'time_skip';
-        this.timeSkipTimer = 0;
+        this.sendSelectedMessage();
       }
     } else if (this.phase === 'time_skip') {
       this.timeSkipTimer += dt;
-      if (this.timeSkipTimer >= 2.6 || (this.timeSkipTimer >= 0.8 && input.justPressed('action'))) {
-        this.phase = 'chat';
-        this.chatIndex = 0;
-        this.pushNextChatLine();
+      if (this.timeSkipTimer >= 2.5 || (this.timeSkipTimer >= 0.7 && input.justPressed('action'))) {
+        this.startChatPhase();
       }
     } else if (this.phase === 'chat') {
       if (input.justPressed('action')) {
-        if (this.chatIndex < this.data.chatReplies.length) {
-          this.pushNextChatLine();
-        } else {
-          this.onComplete();
-        }
+        this.advanceChat();
       }
-    }
-  }
-
-  pushNextChatLine() {
-    if (this.chatIndex < this.data.chatReplies.length) {
-      const line = this.data.chatReplies[this.chatIndex];
-      this.chatHistory.push(line);
-      this.chatIndex++;
-      this.audio.playSfx('sfx_msg');
     }
   }
 
   render(ctx) {
-    // Рамка телефона
-    ctx.fillStyle = '#0e1628';
-    ctx.fillRect(24, 12, 272, 216);
-    ctx.strokeStyle = '#596c9e';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(24, 12, 272, 216);
+    // Оригинальный корпус телефона и шапка DATING BOT
+    const bg = this.assets.getImage('bg_telegram');
+    if (bg) {
+      ctx.drawImage(bg, 0, 0, 360, 640);
+    } else {
+      ctx.fillStyle = '#0e1628';
+      ctx.fillRect(0, 0, 360, 640);
+    }
 
-    // Шапка Telegram-бота
-    ctx.fillStyle = '#1f3354';
-    ctx.fillRect(26, 14, 268, 22);
-    ctx.fillStyle = '#7dc4ff';
-    ctx.font = 'bold 10px monospace';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('✈ Бот знакомств · Декабрь', 34, 25);
+    // Чистая внутренняя область экрана телефона
+    ctx.fillStyle = '#142033';
+    ctx.fillRect(26, 106, 308, 470);
 
     if (this.phase === 'profiles') {
       this.renderProfile(ctx);
@@ -117,426 +168,210 @@ export class TelegramBotMinigame {
 
   renderProfile(ctx) {
     const profile = this.data.profiles[this.profileIndex];
+    const total = this.data.profiles.length;
 
-    // Аватар / портрет
-    ctx.fillStyle = '#17233b';
-    ctx.fillRect(36, 46, 68, 68);
-    ctx.strokeStyle = '#476191';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(36, 46, 68, 68);
+    // Счётчик анкеты
+    ctx.fillStyle = '#7dc4ff';
+    ctx.font = 'bold 11px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`Анкета ${this.profileIndex + 1} из ${total}`, 180, 124);
 
-    if (profile.portrait) {
-      const img = this.assets.getImage(profile.portrait);
-      if (img) ctx.drawImage(img, 38, 48, 64, 64);
-    } else {
-      ctx.fillStyle = '#8fa1c7';
-      ctx.font = 'bold 20px monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(profile.avatarText || '?', 70, 80);
+    // Карточка анкеты
+    ctx.fillStyle = '#1b2b44';
+    ctx.fillRect(38, 140, 284, 332);
+    ctx.strokeStyle = profile.isSonya ? '#ff7b9c' : '#43608a';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(38, 140, 284, 332);
+
+    // Аватар 160x160 по центру карточки
+    const avX = 100;
+    const avY = 156;
+    const avSize = 160;
+    ctx.fillStyle = '#101a2b';
+    ctx.fillRect(avX, avY, avSize, avSize);
+
+    if (profile.isSonya) {
+      this.assets.drawPortrait(ctx, 'gf_smile', avX, avY, avSize, false);
+    } else if (profile.avatarKey) {
+      const avImg = this.assets.getImage(profile.avatarKey);
+      if (avImg) ctx.drawImage(avImg, avX, avY, avSize, avSize);
     }
 
-    // Имя и описание
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    ctx.fillStyle = '#ffd580';
-    ctx.font = 'bold 11px monospace';
-    ctx.fillText(profile.name, 114, 48);
+    ctx.strokeStyle = profile.isSonya ? '#ffd580' : '#5878a8';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(avX, avY, avSize, avSize);
 
-    ctx.fillStyle = '#e8ecf5';
-    ctx.font = '9px monospace';
-    const lines = this.wrapText(ctx, profile.bio, 170);
-    lines.forEach((l, i) => {
-      ctx.fillText(l, 114, 66 + i * 12);
+    // Имя и город
+    ctx.fillStyle = '#ffd580';
+    ctx.font = 'bold 14px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText(profile.name, 180, 328);
+
+    // Описание анкеты
+    ctx.fillStyle = '#eaf0fa';
+    ctx.font = '11px monospace';
+    const bioLines = this.wrapText(ctx, profile.bio, 256);
+    bioLines.slice(0, 4).forEach((l, i) => {
+      ctx.fillText(l, 180, 354 + i * 16);
     });
 
-    // Кнопки
+    // Подсказка/реакция
+    if (this.noticeText) {
+      ctx.fillStyle = '#ff9eb5';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText(this.noticeText, 180, 444);
+    }
+
+    // Кнопки «Пропустить» и «Написать»
     const btns = [
-      { label: 'Пропустить', x: 40, w: 105 },
-      { label: 'Написать ❤', x: 175, w: 105 }
+      { label: '👎 Пропустить', x: 42, w: 130 },
+      { label: '❤ Написать', x: 188, w: 130 }
     ];
     btns.forEach((b, i) => {
-      const selected = this.btnIndex === i;
-      ctx.fillStyle = selected ? (i === 1 ? '#b53048' : '#3d4d7a') : '#1c2640';
-      ctx.fillRect(b.x, 182, b.w, 28);
-      ctx.strokeStyle = selected ? '#ffd580' : '#475985';
-      ctx.lineWidth = selected ? 2 : 1;
-      ctx.strokeRect(b.x, 182, b.w, 28);
+      const sel = this.btnIndex === i;
+      ctx.fillStyle = sel ? (i === 1 ? '#c43b57' : '#3a5178') : '#1c2a42';
+      ctx.fillRect(b.x, 492, b.w, 46);
+      ctx.strokeStyle = sel ? '#ffd580' : '#4a628a';
+      ctx.lineWidth = sel ? 2.5 : 1.5;
+      ctx.strokeRect(b.x, 492, b.w, 46);
 
       ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 10px monospace';
+      ctx.font = 'bold 12px monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(b.label, b.x + b.w / 2, 196);
+      ctx.fillText(b.label, b.x + b.w / 2, 515);
     });
   }
 
   renderPickMsg(ctx) {
+    // Мини-шапка с портретом Сони
+    ctx.fillStyle = '#1b2b44';
+    ctx.fillRect(38, 118, 284, 54);
+    ctx.strokeStyle = '#ff7b9c';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(38, 118, 284, 54);
+
+    this.assets.drawPortrait(ctx, 'gf_smile', 46, 123, 44, false);
     ctx.fillStyle = '#ffd580';
-    ctx.font = 'bold 10px monospace';
+    ctx.font = 'bold 12px monospace';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    ctx.fillText('Выбери первое сообщение для Сони:', 36, 46);
+    ctx.fillText('Соня, 19 ❤', 100, 126);
+    ctx.fillStyle = '#cfe2ff';
+    ctx.font = '10px monospace';
+    ctx.fillText('Выбери первое сообщение:', 100, 146);
 
     const options = this.data.firstMessages;
     options.forEach((msg, i) => {
-      const y = 68 + i * 48;
-      const selected = this.msgIndex === i;
-      ctx.fillStyle = selected ? '#273b61' : '#151f36';
-      ctx.fillRect(34, y, 252, 40);
-      ctx.strokeStyle = selected ? '#ffd580' : '#3a4b73';
-      ctx.lineWidth = selected ? 2 : 1;
-      ctx.strokeRect(34, y, 252, 40);
+      const y = 186 + i * 96;
+      const sel = this.msgIndex === i;
+      ctx.fillStyle = sel ? '#28456e' : '#19273d';
+      ctx.fillRect(38, y, 284, 82);
+      ctx.strokeStyle = sel ? '#ffd580' : '#3e577d';
+      ctx.lineWidth = sel ? 2.5 : 1.5;
+      ctx.strokeRect(38, y, 284, 82);
 
-      ctx.fillStyle = '#f4f1ea';
-      ctx.font = '9px monospace';
-      const lines = this.wrapText(ctx, msg, 236);
-      lines.slice(0, 2).forEach((l, li) => {
-        ctx.fillText(l, 42, y + 8 + li * 12);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '11px monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      const lines = this.wrapText(ctx, msg, 260);
+      lines.slice(0, 4).forEach((l, li) => {
+        ctx.fillText(l, 50, y + 12 + li * 16);
       });
     });
+
+    ctx.fillStyle = '#ffd580';
+    ctx.font = 'bold 11px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('[A] или тап — Отправить', 180, 520);
   }
 
   renderTimeSkip(ctx) {
-    const p = Math.min(1, this.timeSkipTimer / 2.4);
-    // Плавная смена неба: ночь -> рассвет -> день -> вечер
-    const r = Math.floor(15 + Math.sin(p * Math.PI) * 90);
-    const g = Math.floor(22 + Math.sin(p * Math.PI) * 70);
-    const b = Math.floor(45 + Math.sin(p * Math.PI) * 95);
+    const p = Math.min(1, this.timeSkipTimer / 2.2);
+    const r = Math.floor(16 + Math.sin(p * Math.PI) * 75);
+    const g = Math.floor(24 + Math.sin(p * Math.PI) * 65);
+    const b = Math.floor(48 + Math.sin(p * Math.PI) * 90);
     ctx.fillStyle = `rgb(${r},${g},${b})`;
-    ctx.fillRect(26, 36, 268, 190);
+    ctx.fillRect(26, 106, 308, 470);
 
-    // Солнце/луна по дуге
-    const sunX = 40 + p * 240;
-    const sunY = 140 - Math.sin(p * Math.PI) * 75;
-    ctx.fillStyle = p < 0.25 || p > 0.8 ? '#f4f1ea' : '#ffd580';
-    ctx.fillRect(sunX - 6, sunY - 6, 12, 12);
+    // Солнце / луна
+    const cx = 56 + p * 248;
+    const cy = 280 - Math.sin(p * Math.PI) * 110;
+    ctx.fillStyle = p < 0.25 || p > 0.78 ? '#f4f1ea' : '#ffd580';
+    ctx.fillRect(cx - 12, cy - 12, 24, 24);
 
-    ctx.fillStyle = 'rgba(11, 16, 33, 0.75)';
-    ctx.fillRect(60, 102, 200, 32);
+    ctx.fillStyle = 'rgba(13, 18, 36, 0.85)';
+    ctx.fillRect(46, 310, 268, 72);
+    ctx.strokeStyle = '#ffd580';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(46, 310, 268, 72);
+
     ctx.fillStyle = '#ffd580';
-    ctx.font = 'bold 12px monospace';
+    ctx.font = 'bold 15px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('Прошли сутки…', 160, 118);
+    ctx.fillText('Прошло 24 часа…', 180, 336);
+
+    ctx.fillStyle = '#cfe2ff';
+    ctx.font = '11px monospace';
+    ctx.fillText('Дзынь! Новое сообщение от Сони', 180, 362);
   }
 
   renderChat(ctx) {
-    const visible = this.chatHistory.slice(-4);
-    let y = 44;
+    // Заголовок чата с Соней
+    ctx.fillStyle = '#1b2b44';
+    ctx.fillRect(26, 106, 308, 42);
+    this.assets.drawPortrait(ctx, 'gf_smile', 36, 111, 32, false);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 12px monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Соня', 78, 121);
+    ctx.fillStyle = '#7dc4ff';
+    ctx.font = '10px monospace';
+    ctx.fillText('в сети', 78, 136);
+
+    const visible = this.chatHistory.slice(-5);
+    let y = 160;
     for (const item of visible) {
       const isMax = item.from === 'max';
-      const lines = this.wrapText(ctx, item.text, 190);
-      const boxH = 12 + lines.length * 11;
-      const boxX = isMax ? 88 : 34;
+      ctx.font = '11px monospace';
+      const lines = this.wrapText(ctx, item.text, 210);
+      const boxH = 16 + lines.length * 15;
+      const boxW = 228;
+      const boxX = isMax ? 96 : 36;
 
-      ctx.fillStyle = isMax ? '#2b5278' : '#1e2c4a';
-      ctx.fillRect(boxX, y, 198, boxH);
-      ctx.strokeStyle = isMax ? '#5c93c7' : '#4a6191';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(boxX, y, 198, boxH);
+      ctx.fillStyle = isMax ? '#2b5278' : '#1f2e47';
+      ctx.fillRect(boxX, y, boxW, boxH);
+      ctx.strokeStyle = isMax ? '#5d95cc' : '#4a648f';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(boxX, y, boxW, boxH);
 
       ctx.fillStyle = '#f4f1ea';
-      ctx.font = '9px monospace';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
       lines.forEach((l, i) => {
-        ctx.fillText(l, boxX + 6, y + 6 + i * 11);
+        ctx.fillText(l, boxX + 9, y + 8 + i * 15);
       });
 
-      y += boxH + 6;
+      y += boxH + 10;
     }
 
-    ctx.fillStyle = '#ffd580';
-    ctx.font = 'bold 9px monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'bottom';
-    const hint = this.chatIndex < this.data.chatReplies.length ? '[A] Далее' : '[A] Встретиться!';
-    ctx.fillText(hint, 160, 222);
-  }
-
-  wrapText(ctx, text, maxWidth) {
-    const words = text.split(' ');
-    const lines = [];
-    let line = '';
-    for (const word of words) {
-      const test = line ? `${line} ${word}` : word;
-      if (ctx.measureText(test).width > maxWidth && line) {
-        lines.push(line);
-        line = word;
-      } else {
-        line = test;
-      }
-    }
-    if (line) lines.push(line);
-    return lines;
-  }
-}
-
-
-export class CatchMomentMinigame {
-  constructor(audio, onComplete) {
-    this.audio = audio;
-    this.onComplete = onComplete;
-
-    this.hits = 0;
-    this.targetHits = 3;
-    this.pos = 0.1; // 0..1
-    this.dir = 1;
-    this.speed = 0.85;
-    this.feedback = 'Поймай момент — нажми [A] в центре!';
-    this.missReplies = [
-      'Ой, чуть поспешил… Ещё разок!',
-      'Снежинка на нос упала! Пробуем снова.',
-      'Почти! Сердце бьётся быстрее…'
-    ];
-    this.missIdx = 0;
-  }
-
-  update(dt, input) {
-    this.pos += this.dir * this.speed * dt;
-    if (this.pos >= 1) {
-      this.pos = 1;
-      this.dir = -1;
-    } else if (this.pos <= 0) {
-      this.pos = 0;
-      this.dir = 1;
-    }
-
-    if (input.justPressed('action')) {
-      if (this.pos >= 0.38 && this.pos <= 0.62) {
-        this.hits++;
-        this.audio.playSfx('sfx_heart');
-        this.feedback = `Есть! (${this.hits}/${this.targetHits})`;
-        if (this.hits >= this.targetHits) {
-          this.onComplete();
-        }
-      } else {
-        this.audio.playSfx('sfx_blip');
-        this.feedback = this.missReplies[this.missIdx % this.missReplies.length];
-        this.missIdx++;
-      }
-    }
-  }
-
-  render(ctx) {
-    // Полупрозрачная плашка снизу экрана
-    ctx.fillStyle = 'rgba(11, 16, 33, 0.9)';
-    ctx.fillRect(24, 148, 272, 74);
+    ctx.fillStyle = 'rgba(13, 18, 36, 0.92)';
+    ctx.fillRect(36, 526, 288, 38);
     ctx.strokeStyle = '#ffd580';
     ctx.lineWidth = 2;
-    ctx.strokeRect(24, 148, 272, 74);
+    ctx.strokeRect(36, 526, 288, 38);
 
-    // Счётчик сердечек
+    ctx.fillStyle = '#ffd580';
+    ctx.font = 'bold 11px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = 'bold 10px monospace';
-    ctx.fillStyle = '#f29ca9';
-    let hearts = '';
-    for (let i = 0; i < this.targetHits; i++) {
-      hearts += i < this.hits ? '♥ ' : '♡ ';
-    }
-    ctx.fillText(`Поймать момент: ${hearts.trim()}`, 160, 163);
-
-    // Горизонтальная полоса
-    const barX = 48;
-    const barY = 178;
-    const barW = 224;
-    const barH = 14;
-
-    ctx.fillStyle = '#1b2642';
-    ctx.fillRect(barX, barY, barW, barH);
-    ctx.strokeStyle = '#596c9e';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(barX, barY, barW, barH);
-
-    // Подсвеченная зона в центре (0.38..0.62)
-    const zoneX = barX + barW * 0.38;
-    const zoneW = barW * 0.24;
-    ctx.fillStyle = 'rgba(242, 156, 169, 0.35)';
-    ctx.fillRect(zoneX, barY + 1, zoneW, barH - 2);
-    ctx.strokeStyle = '#ffd580';
-    ctx.strokeRect(zoneX, barY + 1, zoneW, barH - 2);
-
-    // Движущееся сердечко
-    const hx = barX + this.pos * barW;
-    ctx.fillStyle = '#ff5e7e';
-    ctx.font = 'bold 12px monospace';
-    ctx.fillText('♥', hx, barY + barH / 2 + 1);
-
-    // Реплика / подсказка
-    ctx.fillStyle = '#f4f1ea';
-    ctx.font = '9px monospace';
-    ctx.fillText(this.feedback, 160, 207);
-  }
-}
-
-
-export class OfficialTogetherMinigame {
-  constructor(assets, audio, onComplete) {
-    this.assets = assets;
-    this.audio = audio;
-    this.onComplete = onComplete;
-
-    this.phase = 'choose'; // 'choose' | 'typing' | 'reply1' | 'reply2' | 'badge'
-    this.choiceIdx = 0;
-    this.timer = 0;
-    this.options = [
-      'Слушай, кажется, пора назвать вещи своими именами: я твой парень, а ты моя девушка ♥',
-      'Официальное заявление! С сегодняшнего дня я твой парень, а ты моя девушка :)'
-    ];
-    this.sentText = '';
-  }
-
-  update(dt, input) {
-    if (this.phase === 'choose') {
-      if (input.justPressed('up') || input.justPressed('down')) {
-        this.choiceIdx = 1 - this.choiceIdx;
-        this.audio.playSfx('sfx_blip');
-      } else if (input.justPressed('action')) {
-        this.sentText = this.options[this.choiceIdx];
-        this.audio.playSfx('sfx_msg');
-        this.phase = 'typing';
-        this.timer = 0;
-      }
-    } else if (this.phase === 'typing') {
-      this.timer += dt;
-      if (this.timer >= 2.0 || (this.timer >= 0.6 && input.justPressed('action'))) {
-        this.audio.playSfx('sfx_msg');
-        this.phase = 'reply1';
-      }
-    } else if (this.phase === 'reply1') {
-      if (input.justPressed('action')) {
-        this.audio.playSfx('sfx_msg');
-        this.phase = 'reply2';
-      }
-    } else if (this.phase === 'reply2') {
-      if (input.justPressed('action')) {
-        this.audio.playSfx('sfx_heart');
-        this.audio.playBgm('bgm_love');
-        this.phase = 'badge';
-      }
-    } else if (this.phase === 'badge') {
-      if (input.justPressed('action')) {
-        this.onComplete();
-      }
-    }
-  }
-
-  render(ctx) {
-    if (this.phase === 'choose') {
-      ctx.fillStyle = 'rgba(14, 22, 40, 0.96)';
-      ctx.fillRect(20, 26, 280, 188);
-      ctx.strokeStyle = '#ffd580';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(20, 26, 280, 188);
-
-      ctx.fillStyle = '#7dc4ff';
-      ctx.font = 'bold 10px monospace';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'top';
-      ctx.fillText('✈ Написать Соне:', 32, 38);
-
-      this.options.forEach((opt, i) => {
-        const y = 62 + i * 64;
-        const sel = this.choiceIdx === i;
-        ctx.fillStyle = sel ? '#273b61' : '#151f36';
-        ctx.fillRect(30, y, 260, 52);
-        ctx.strokeStyle = sel ? '#ffd580' : '#3a4b73';
-        ctx.lineWidth = sel ? 2 : 1;
-        ctx.strokeRect(30, y, 260, 52);
-
-        ctx.fillStyle = '#f4f1ea';
-        ctx.font = '9px monospace';
-        const lines = this.wrapText(ctx, opt, 244);
-        lines.slice(0, 3).forEach((l, li) => {
-          ctx.fillText(l, 38, y + 8 + li * 13);
-        });
-      });
-
-      ctx.fillStyle = '#ffd580';
-      ctx.font = 'bold 9px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText('[A] Отправить', 160, 198);
-      return;
-    }
-
-    // Комната Сони на фоне
-    const gfBg = this.assets.getImage('bg_gf_room');
-    if (gfBg) {
-      ctx.drawImage(gfBg, 0, 0, 320, 240);
-    }
-
-    if (this.phase === 'typing') {
-      ctx.fillStyle = 'rgba(13, 18, 36, 0.9)';
-      ctx.fillRect(50, 96, 220, 44);
-      ctx.strokeStyle = '#7dc4ff';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(50, 96, 220, 44);
-      ctx.fillStyle = '#f4f1ea';
-      ctx.font = 'bold 11px monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('Соня печатает…', 160, 118);
-      return;
-    }
-
-    if (this.phase === 'reply1' || this.phase === 'reply2') {
-      const portraitKey = this.phase === 'reply1' ? 'gf_surprised' : 'gf_blush';
-      const text =
-        this.phase === 'reply1'
-          ? 'Ого!! Максим, ты серьёзно?! У меня аж сердце ёкнуло!'
-          : 'Я так рада это слышать! Конечно да! ♥';
-
-      ctx.fillStyle = 'rgba(13, 18, 36, 0.94)';
-      ctx.fillRect(8, 164, 304, 68);
-      ctx.strokeStyle = '#ffd580';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(8, 164, 304, 68);
-
-      const img = this.assets.getImage(portraitKey);
-      if (img) {
-        ctx.drawImage(img, 16, 174, 48, 48);
-        ctx.strokeStyle = '#596c9e';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(16, 174, 48, 48);
-      }
-
-      ctx.fillStyle = '#ffd580';
-      ctx.font = 'bold 10px monospace';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'top';
-      ctx.fillText('Соня', 72, 172);
-
-      ctx.fillStyle = '#f4f1ea';
-      ctx.font = '10px monospace';
-      const lines = this.wrapText(ctx, text, 230);
-      lines.forEach((l, i) => {
-        ctx.fillText(l, 72, 186 + i * 13);
-      });
-      return;
-    }
-
-    if (this.phase === 'badge') {
-      ctx.fillStyle = 'rgba(11, 16, 33, 0.85)';
-      ctx.fillRect(0, 0, 320, 240);
-
-      ctx.fillStyle = '#1b2642';
-      ctx.fillRect(36, 76, 248, 84);
-      ctx.strokeStyle = '#ffd580';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(36, 76, 248, 84);
-
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#ff5e7e';
-      ctx.font = 'bold 14px monospace';
-      ctx.fillText('♥ Вместе с 28 декабря ♥', 160, 108);
-
-      ctx.fillStyle = '#f4f1ea';
-      ctx.font = '9px monospace';
-      ctx.fillText('[A] Продолжить к Главе 4', 160, 138);
-    }
+    const hint = this.chatIndex < this.data.chatReplies.length ? '[A] или тап — Далее' : '[A] Договориться о встрече ♥';
+    ctx.fillText(hint, 180, 545);
   }
 
   wrapText(ctx, text, maxWidth) {
