@@ -1,8 +1,8 @@
-import { AssetLoader } from './assets.js';
-import { AudioManager } from './audio.js';
-import { InputManager } from './input.js';
-import { DialogueManager } from './dialogue.js';
-import { SceneManager } from './scenes.js';
+import { AssetLoader } from './assets.js?v=2';
+import { AudioManager } from './audio.js?v=2';
+import { InputManager } from './input.js?v=2';
+import { DialogueManager } from './dialogue.js?v=2';
+import { SceneManager } from './scenes.js?v=2';
 
 async function bootstrap() {
   const canvas = document.getElementById('game-canvas');
@@ -23,7 +23,7 @@ async function bootstrap() {
 
   const [, scenesResp] = await Promise.all([
     assets.loadAll(),
-    fetch('data/scenes.json')
+    fetch('data/scenes.json?v=2')
   ]);
   const scenesData = await scenesResp.json();
 
