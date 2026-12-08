@@ -1,0 +1,17 @@
+{
+  "name": "Тот самый декабрь",
+  "short_name": "Наш декабрь",
+  "description": "Романтическая 2D пиксельная мини-игра: Максим & Соня",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1021",
+  "theme_color": "#0b1021",
+  "icons": [
+    {
+      "src": "assets/icons/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
