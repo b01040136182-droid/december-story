@@ -5,7 +5,7 @@ export class SceneManager {
     this.dialogue = dialogue;
     this.data = scenesData;
 
-    this.mode = 'title'; // 'title' | 'explore'
+    this.mode = 'title'; // 'title' | 'explore' | 'telegram_preview'
     this.currentChapterId = 'ch1';
 
     this.player = {
@@ -35,10 +35,20 @@ export class SceneManager {
     }
   }
 
+  openTelegramPreview() {
+    this.mode = 'telegram_preview';
+  }
+
   handleCanvasTap(cx, cy) {
     if (this.mode === 'title') {
       this.audio.initAndPlay('bgm_winter');
       this.startChapter('ch1');
+      return;
+    }
+
+    if (this.mode === 'telegram_preview') {
+      this.audio.playSfx('sfx_msg');
+      this.startChapter('ch1_girl_room');
       return;
     }
 
@@ -70,6 +80,12 @@ export class SceneManager {
 
   triggerHotspot(hs, ch) {
     this.audio.playSfx('sfx_blip');
+    if (hs.action === 'open_telegram') {
+      this.dialogue.start(hs.dialogue, () => {
+        this.openTelegramPreview();
+      }, Boolean(ch.isWinter));
+      return;
+    }
     if (hs.dialogue) {
       this.dialogue.start(hs.dialogue, null, Boolean(ch.isWinter));
     }
@@ -80,6 +96,14 @@ export class SceneManager {
       if (input.justPressed('action')) {
         this.audio.initAndPlay('bgm_winter');
         this.startChapter('ch1');
+      }
+      return;
+    }
+
+    if (this.mode === 'telegram_preview') {
+      if (input.justPressed('action')) {
+        this.audio.playSfx('sfx_msg');
+        this.startChapter('ch1_girl_room');
       }
       return;
     }
@@ -181,6 +205,25 @@ export class SceneManager {
       return;
     }
 
+    if (this.mode === 'telegram_preview') {
+      const tgBg = this.assets.getImage('bg_telegram');
+      if (tgBg) ctx.drawImage(tgBg, 0, 0, 360, 640);
+
+      // Аккуратная плашка перехода к комнате Сони
+      ctx.fillStyle = 'rgba(13, 18, 36, 0.92)';
+      ctx.fillRect(28, 584, 304, 38);
+      ctx.strokeStyle = '#ffd580';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(28, 584, 304, 38);
+
+      ctx.fillStyle = '#ffd580';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('[A] Отправить -> Комната Сони', 180, 603);
+      return;
+    }
+
     const ch = this.data.chapters[this.currentChapterId];
     const bg = this.assets.getImage(ch.bg);
     if (bg) {
@@ -198,8 +241,8 @@ export class SceneManager {
       }
     }
 
-    // Статичный спрайт Максима (кадр 0, строка 0 — без анимации)
-    const sheetKey = ch.isWinter ? 'boy_winter' : 'boy_indoor';
+    // Статичный спрайт персонажа (Максим или Соня, кадр 0, строка 0 — без анимации)
+    const sheetKey = ch.playerSheet || (ch.isWinter ? 'boy_winter' : 'boy_indoor');
     this.assets.drawSprite(
       ctx,
       sheetKey,

@@ -5,6 +5,7 @@
       "date": "3 декабря",
       "title": "Первое сообщение",
       "bg": "bg_ch1_room",
+      "playerSheet": "boy_indoor",
       "isWinter": false,
       "spawn": { "x": 146, "y": 414 },
       "floorBounds": { "minX": 82, "maxX": 282, "minY": 494, "maxY": 542 },
@@ -15,7 +16,7 @@
         {
           "speaker": "Максим",
           "portrait": "hero_normal",
-          "text": "Комната Максима (3 декабря). Подойди к окну, кровати или столу и нажми [A] (или тапни по иконке)."
+          "text": "Комната Максима (3 декабря). Подойди к окну, телефону на кровати или компьютеру и нажми [A]."
         }
       ],
       "hotspots": [
@@ -45,11 +46,12 @@
           "x": 168,
           "y": 498,
           "radius": 54,
+          "action": "open_telegram",
           "dialogue": [
             {
               "speaker": "Максим",
               "portrait": "hero_smile",
-              "text": "Телефон лежит на кровати. В следующей части здесь откроется Telegram-бот знакомств!"
+              "text": "Открою Telegram-бота знакомств. Посмотрим, кто тут есть..."
             }
           ]
         },
@@ -67,6 +69,60 @@
               "speaker": "Максим",
               "portrait": "hero_normal",
               "text": "Рабочий стол, тёплая лампа и мониторы. Все дела на сегодня уже закрыты."
+            }
+          ]
+        }
+      ]
+    },
+    "ch1_girl_room": {
+      "id": "ch1_girl_room",
+      "date": "3 декабря",
+      "title": "Комната Сони",
+      "bg": "bg_gf_room",
+      "playerSheet": "girl_indoor",
+      "isWinter": false,
+      "spawn": { "x": 176, "y": 420 },
+      "floorBounds": { "minX": 188, "maxX": 292, "minY": 484, "maxY": 544 },
+      "colliders": [],
+      "introDialogue": [
+        {
+          "speaker": "Соня",
+          "portrait": "gf_smile",
+          "text": "А это моя комната! За окном тоже идёт снег, а на телефоне пришло новое сообщение..."
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "mirror",
+          "label": "Зеркало",
+          "icon": { "col": 0, "row": 1 },
+          "iconX": 110,
+          "iconY": 350,
+          "x": 195,
+          "y": 496,
+          "radius": 56,
+          "dialogue": [
+            {
+              "speaker": "Соня",
+              "portrait": "gf_normal",
+              "text": "Огоньки вокруг зеркала создают такой тёплый зимний уют."
+            }
+          ]
+        },
+        {
+          "id": "laptop",
+          "label": "Ноутбук и чай",
+          "icon": { "col": 0, "row": 2 },
+          "iconX": 308,
+          "iconY": 410,
+          "x": 274,
+          "y": 506,
+          "radius": 56,
+          "dialogue": [
+            {
+              "speaker": "Соня",
+              "portrait": "gf_blush",
+              "text": "Ого, мне написал какой-то Максим! Очень милое сообщение :)"
             }
           ]
         }
