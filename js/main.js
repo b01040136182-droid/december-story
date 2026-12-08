@@ -13,14 +13,13 @@ async function bootstrap() {
   const audio = new AudioManager(assets);
   const input = new InputManager();
 
-  // Экран загрузки
   ctx.fillStyle = '#0b1021';
-  ctx.fillRect(0, 0, 320, 240);
+  ctx.fillRect(0, 0, 360, 640);
   ctx.fillStyle = '#ffd580';
-  ctx.font = 'bold 11px monospace';
+  ctx.font = 'bold 14px monospace';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('Загрузка...', 160, 120);
+  ctx.fillText('Загрузка ассетов...', 180, 320);
 
   const [, scenesResp] = await Promise.all([
     assets.loadAll(),
@@ -31,25 +30,22 @@ async function bootstrap() {
   const dialogue = new DialogueManager(assets, audio);
   const scenes = new SceneManager(assets, audio, dialogue, scenesData);
 
-  // Кнопка звука
   const muteBtn = document.getElementById('btn-mute');
   muteBtn.addEventListener('click', () => {
     const muted = audio.toggleMute();
     muteBtn.textContent = muted ? 'ЗВУК: ВЫКЛ' : 'ЗВУК: ВКЛ';
   });
 
-  // Меню выбора глав
   const chapterModal = document.getElementById('chapter-modal');
   const chapterList = document.getElementById('chapter-list');
   const btnChapters = document.getElementById('btn-chapters');
   const btnCloseChapters = document.getElementById('btn-close-chapters');
 
   const chaptersMeta = [
-    { id: 'ch1', label: '1. 3 декабря · Первое сообщение', unlocked: true },
-    { id: 'ch2_mall', label: '2. 18 декабря · Первая встреча', unlocked: true },
-    { id: 'ch3', label: '3. 28 декабря · Официально вместе', unlocked: true },
-    { id: 'ch4', label: '4. 6 января · Вечер в общежитии', unlocked: true },
-    { id: 'ending', label: '❤ Наша открытка', unlocked: true }
+    { id: 'title', label: '0. Титульный экран', unlocked: true },
+    { id: 'ch1', label: '1. 3 декабря · Комната Максима', unlocked: true },
+    { id: 'ch2', label: '2. 18 декабря (Часть 3)', unlocked: false },
+    { id: 'ch4', label: '4. 6 января (Часть 4)', unlocked: false }
   ];
 
   function renderChapterList() {
@@ -62,9 +58,8 @@ async function bootstrap() {
       btn.disabled = !ch.unlocked;
       btn.addEventListener('click', () => {
         if (!ch.unlocked) return;
-        audio.initAndPlay('bgm_winter');
-        if (ch.id === 'ending') {
-          scenes.openEnding();
+        if (ch.id === 'title') {
+          scenes.mode = 'title';
         } else {
           scenes.startChapter(ch.id);
         }
@@ -73,14 +68,6 @@ async function bootstrap() {
       chapterList.appendChild(btn);
     });
   }
-
-  // Тап по canvas (для пасхалки на открытке)
-  canvas.addEventListener('pointerdown', (e) => {
-    const rect = canvas.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * 320;
-    const y = ((e.clientY - rect.top) / rect.height) * 240;
-    scenes.handleCanvasTap(x, y);
-  });
 
   btnChapters.addEventListener('click', () => {
     renderChapterList();
@@ -91,7 +78,10 @@ async function bootstrap() {
     chapterModal.classList.add('hidden');
   });
 
-  // Игровой цикл
+  canvas.addEventListener('pointerdown', () => {
+    scenes.handleCanvasTap();
+  });
+
   let lastTime = performance.now();
   function loop(now) {
     const dt = Math.min(0.05, (now - lastTime) / 1000);

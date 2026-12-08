@@ -8,25 +8,20 @@ export class AssetLoader {
   getManifest() {
     return {
       images: [
-        { key: 'bg_ch1_room', path: 'assets/backgrounds/bg_ch1_room.png', w: 320, h: 240, color: '#1b2845' },
-        { key: 'bg_gf_room', path: 'assets/backgrounds/bg_gf_room.png', w: 320, h: 240, color: '#2b2040' },
-        { key: 'bg_ch2_mall', path: 'assets/backgrounds/bg_ch2_mall.png', w: 320, h: 240, color: '#2e3856' },
-        { key: 'bg_ch2_park', path: 'assets/backgrounds/bg_ch2_park.png', w: 320, h: 240, color: '#101d36' },
-        { key: 'bg_ch4_dorm', path: 'assets/backgrounds/bg_ch4_dorm.png', w: 320, h: 240, color: '#2c2233' },
-        { key: 'bg_ending', path: 'assets/backgrounds/bg_ending.png', w: 320, h: 240, color: '#1e2742' },
-        { key: 'kiss_park', path: 'assets/cutscenes/kiss_park.png', w: 240, h: 160, color: '#3b1d36' },
-        { key: 'hero_sheet', path: 'assets/sprites/hero_sheet.png', w: 96, h: 128, color: '#3b7dd8', isSheet: true },
-        { key: 'gf_sheet', path: 'assets/sprites/gf_sheet.png', w: 96, h: 128, color: '#d85b8a', isSheet: true },
-        { key: 'props_dorm', path: 'assets/sprites/props_dorm.png', w: 64, h: 16, color: '#c48b3b' },
-        { key: 'hero_normal', path: 'assets/portraits/hero_normal.png', w: 64, h: 64, color: '#315a94' },
-        { key: 'hero_smile', path: 'assets/portraits/hero_smile.png', w: 64, h: 64, color: '#3e73bd' },
-        { key: 'hero_nervous', path: 'assets/portraits/hero_nervous.png', w: 64, h: 64, color: '#475b78' },
-        { key: 'hero_blush', path: 'assets/portraits/hero_blush.png', w: 64, h: 64, color: '#8f4d6d' },
-        { key: 'gf_normal', path: 'assets/portraits/gf_normal.png', w: 64, h: 64, color: '#9c4166' },
-        { key: 'gf_smile', path: 'assets/portraits/gf_smile.png', w: 64, h: 64, color: '#c75282' },
-        { key: 'gf_laugh', path: 'assets/portraits/gf_laugh.png', w: 64, h: 64, color: '#e06999' },
-        { key: 'gf_surprised', path: 'assets/portraits/gf_surprised.png', w: 64, h: 64, color: '#b5639c' },
-        { key: 'gf_blush', path: 'assets/portraits/gf_blush.png', w: 64, h: 64, color: '#d64f6d' }
+        { key: 'bg_title', path: 'assets/backgrounds/BG_Title.png', w: 360, h: 640, color: '#10182b' },
+        { key: 'bg_ch1_room', path: 'assets/backgrounds/BG_Ch1_BoyHome.png', w: 360, h: 640, color: '#1b2845' },
+        { key: 'bg_gf_room', path: 'assets/backgrounds/BG_Ch1_GirlHome.png', w: 360, h: 640, color: '#2b2040' },
+        { key: 'bg_telegram', path: 'assets/backgrounds/BG_Ch1_Telegram.png', w: 360, h: 640, color: '#122036' },
+        { key: 'bg_ch2_mall', path: 'assets/backgrounds/BG_Ch2_Mall.png', w: 360, h: 640, color: '#2e3856' },
+        { key: 'bg_ch2_park', path: 'assets/backgrounds/BG_Ch2_Park.png', w: 360, h: 640, color: '#101d36' },
+        { key: 'bg_ch4_dorm', path: 'assets/backgrounds/BG_Ch4_Dorm.png', w: 360, h: 640, color: '#2c2233' },
+        { key: 'bg_ending', path: 'assets/backgrounds/BG_Ending.png', w: 360, h: 640, color: '#1e2742' },
+        { key: 'boy_indoor', path: 'assets/boy/SPR_Boy_Indoor.png', w: 2336, h: 1752, color: '#3b7dd8' },
+        { key: 'boy_winter', path: 'assets/boy/SPR_Boy_Winter.png', w: 2336, h: 1752, color: '#2d5a9e' },
+        { key: 'girl_indoor', path: 'assets/girl/SPR_Girl_Indoor.png', w: 2336, h: 1752, color: '#d85b8a' },
+        { key: 'girl_winter', path: 'assets/girl/SPR_Girl_Winter.png', w: 2336, h: 1752, color: '#a8446c' },
+        { key: 'ui_dialogue', path: 'assets/UI_Dialogue_Box.png', w: 2720, h: 1530, color: '#24304d' },
+        { key: 'ui_icons', path: 'assets/UI_Interactions.png', w: 2336, h: 1752, color: '#3a4a70' }
       ],
       audio: [
         { key: 'bgm_winter', path: 'assets/audio/bgm_winter.mp3', loop: true },
@@ -74,7 +69,6 @@ export class AssetLoader {
         if (ok) {
           this.audio.set(item.key, audio);
         } else {
-          this.missing.push(item.path);
           this.audio.set(item.key, null);
         }
         resolve();
@@ -82,61 +76,26 @@ export class AssetLoader {
 
       audio.addEventListener('canplaythrough', () => done(true), { once: true });
       audio.addEventListener('error', () => done(false), { once: true });
-      setTimeout(() => done(false), 2500);
+      setTimeout(() => done(false), 1200);
       audio.src = item.path;
     });
   }
 
   createPlaceholder(item) {
     const canvas = document.createElement('canvas');
-    canvas.width = item.w;
-    canvas.height = item.h;
+    canvas.width = Math.min(item.w, 360);
+    canvas.height = Math.min(item.h, 640);
     const ctx = canvas.getContext('2d');
-    ctx.imageSmoothingEnabled = false;
-
     ctx.fillStyle = item.color || '#2b3554';
-    ctx.fillRect(0, 0, item.w, item.h);
-
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.strokeStyle = '#ffd580';
     ctx.lineWidth = 2;
-    ctx.strokeRect(1, 1, item.w - 2, item.h - 2);
-
-    if (item.isSheet) {
-      ctx.strokeStyle = 'rgba(255,255,255,0.25)';
-      ctx.lineWidth = 1;
-      for (let x = 24; x < item.w; x += 24) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, item.h);
-        ctx.stroke();
-      }
-      for (let y = 32; y < item.h; y += 32) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(item.w, y);
-        ctx.stroke();
-      }
-      for (let row = 0; row < 4; row++) {
-        for (let col = 0; col < 4; col++) {
-          const cx = col * 24 + 12;
-          const cy = row * 32 + 16;
-          ctx.fillStyle = '#f4f1ea';
-          ctx.fillRect(cx - 5, cy - 10, 10, 10);
-          ctx.fillStyle = item.color;
-          ctx.fillRect(cx - 6, cy, 12, 11);
-        }
-      }
-    }
-
-    const fileName = item.path.split('/').pop();
-    ctx.fillStyle = 'rgba(0,0,0,0.65)';
-    ctx.fillRect(2, Math.max(2, item.h / 2 - 8), item.w - 4, 16);
+    ctx.strokeRect(2, 2, canvas.width - 4, canvas.height - 4);
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 8px monospace';
+    ctx.font = 'bold 10px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(fileName, item.w / 2, item.h / 2);
-
+    ctx.fillText(item.path.split('/').pop(), canvas.width / 2, canvas.height / 2);
     return canvas;
   }
 
@@ -146,5 +105,72 @@ export class AssetLoader {
 
   getAudio(key) {
     return this.audio.get(key) || null;
+  }
+
+  // Вырезка иконки из UI_Interactions.png (сетка 8x7)
+  drawIcon(ctx, col, row, dx, dy, dw, dh) {
+    const img = this.getImage('ui_icons');
+    if (!img) return;
+    const cellW = img.width / 8;
+    const cellH = img.height / 7;
+    ctx.drawImage(
+      img,
+      col * cellW,
+      row * cellH,
+      cellW,
+      cellH,
+      Math.round(dx),
+      Math.round(dy),
+      Math.round(dw),
+      Math.round(dh)
+    );
+  }
+
+  // Отрисовка персонажа из спрайт-листа 8x5 (2336x1752)
+  drawSprite(ctx, sheetKey, col, row, dx, dy, dw, dh, flipX = false) {
+    const img = this.getImage(sheetKey);
+    if (!img) return;
+    const cellW = img.width / 8;
+    const cellH = img.height / 5;
+    ctx.save();
+    if (flipX) {
+      ctx.translate(Math.round(dx + dw), Math.round(dy));
+      ctx.scale(-1, 1);
+      ctx.drawImage(img, col * cellW, row * cellH, cellW, cellH, 0, 0, Math.round(dw), Math.round(dh));
+    } else {
+      ctx.drawImage(img, col * cellW, row * cellH, cellW, cellH, Math.round(dx), Math.round(dy), Math.round(dw), Math.round(dh));
+    }
+    ctx.restore();
+  }
+
+  // Отрисовка портрета (крупный план лица из спрайт-листа)
+  drawPortrait(ctx, portraitId, dx, dy, size, isWinter = false) {
+    const map = {
+      hero_normal: { who: 'boy', row: 0, col: 0 },
+      hero_smile: { who: 'boy', row: 2, col: 3 },
+      hero_nervous: { who: 'boy', row: 3, col: 1 },
+      hero_blush: { who: 'boy', row: 4, col: 2 },
+      gf_normal: { who: 'girl', row: 0, col: 0 },
+      gf_smile: { who: 'girl', row: 2, col: 3 },
+      gf_laugh: { who: 'girl', row: 2, col: 4 },
+      gf_surprised: { who: 'girl', row: 3, col: 2 },
+      gf_blush: { who: 'girl', row: 4, col: 2 }
+    };
+    const info = map[portraitId];
+    if (!info) return;
+
+    const sheetKey = `${info.who}_${isWinter ? 'winter' : 'indoor'}`;
+    const img = this.getImage(sheetKey);
+    if (!img) return;
+
+    const cellW = img.width / 8;
+    const cellH = img.height / 5;
+    // Вырезаем верхнюю часть (голова и плечи)
+    const sx = info.col * cellW + cellW * 0.12;
+    const sy = info.row * cellH + cellH * 0.02;
+    const sw = cellW * 0.76;
+    const sh = cellH * 0.56;
+
+    ctx.drawImage(img, sx, sy, sw, sh, Math.round(dx), Math.round(dy), Math.round(size), Math.round(size));
   }
 }
