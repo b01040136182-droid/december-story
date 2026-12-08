@@ -1,11 +1,15 @@
 export class TelegramBotMinigame {
-  constructor(assets, audio, data, onComplete) {
+  constructor(assets, audio, data, onComplete, options = {}) {
     this.assets = assets;
     this.audio = audio;
     this.data = data;
     this.onComplete = onComplete;
 
-    this.phase = 'profiles'; // 'profiles' | 'pick_msg' | 'time_skip' | 'chat'
+    // mode: 'boy_send' (анкеты + выбор сообщения + 24 часа) | 'girl_chat' (переписка за Соню)
+    this.mode = options.mode || 'boy_send';
+    this.selectedMessage = options.initialMessage || data.firstMessages[0];
+
+    this.phase = this.mode === 'girl_chat' ? 'chat' : 'profiles';
     this.profileIndex = 0;
     this.btnIndex = 0; // 0 = Пропустить, 1 = Написать
     this.msgIndex = 0;
@@ -14,17 +18,20 @@ export class TelegramBotMinigame {
     this.chatHistory = [];
     this.noticeText = '';
     this.noticeTimer = 0;
+
+    if (this.mode === 'girl_chat') {
+      this.chatHistory = [{ from: 'max', text: this.selectedMessage }];
+      this.audio.playSfx('sfx_msg');
+    }
   }
 
   handleTap(cx, cy) {
     if (this.phase === 'profiles') {
-      // Кнопка «Пропустить» (x: 42..172, y: 492..540)
       if (cx >= 42 && cx <= 172 && cy >= 492 && cy <= 540) {
         this.btnIndex = 0;
         this.confirmProfileAction();
         return;
       }
-      // Кнопка «Написать» (x: 188..318, y: 492..540)
       if (cx >= 188 && cx <= 318 && cy >= 492 && cy <= 540) {
         this.btnIndex = 1;
         this.confirmProfileAction();
@@ -42,7 +49,7 @@ export class TelegramBotMinigame {
       }
     } else if (this.phase === 'time_skip') {
       if (this.timeSkipTimer >= 0.7) {
-        this.startChatPhase();
+        this.finishBoySend();
       }
     } else if (this.phase === 'chat') {
       this.advanceChat();
@@ -77,17 +84,15 @@ export class TelegramBotMinigame {
   }
 
   sendSelectedMessage() {
-    const msg = this.data.firstMessages[this.msgIndex];
-    this.chatHistory = [{ from: 'max', text: msg }];
+    this.selectedMessage = this.data.firstMessages[this.msgIndex];
     this.audio.playSfx('sfx_msg');
     this.phase = 'time_skip';
     this.timeSkipTimer = 0;
   }
 
-  startChatPhase() {
-    this.phase = 'chat';
-    this.chatIndex = 0;
-    this.advanceChat();
+  finishBoySend() {
+    this.audio.playSfx('sfx_msg');
+    this.onComplete(this.selectedMessage);
   }
 
   advanceChat() {
@@ -98,7 +103,7 @@ export class TelegramBotMinigame {
       this.audio.playSfx('sfx_msg');
     } else {
       this.audio.playSfx('sfx_heart');
-      this.onComplete();
+      this.onComplete(this.selectedMessage);
     }
   }
 
@@ -132,7 +137,7 @@ export class TelegramBotMinigame {
     } else if (this.phase === 'time_skip') {
       this.timeSkipTimer += dt;
       if (this.timeSkipTimer >= 2.5 || (this.timeSkipTimer >= 0.7 && input.justPressed('action'))) {
-        this.startChatPhase();
+        this.finishBoySend();
       }
     } else if (this.phase === 'chat') {
       if (input.justPressed('action')) {
@@ -142,7 +147,6 @@ export class TelegramBotMinigame {
   }
 
   render(ctx) {
-    // Оригинальный корпус телефона и шапка DATING BOT
     const bg = this.assets.getImage('bg_telegram');
     if (bg) {
       ctx.drawImage(bg, 0, 0, 360, 640);
@@ -151,7 +155,6 @@ export class TelegramBotMinigame {
       ctx.fillRect(0, 0, 360, 640);
     }
 
-    // Чистая внутренняя область экрана телефона
     ctx.fillStyle = '#142033';
     ctx.fillRect(26, 106, 308, 470);
 
@@ -170,21 +173,18 @@ export class TelegramBotMinigame {
     const profile = this.data.profiles[this.profileIndex];
     const total = this.data.profiles.length;
 
-    // Счётчик анкеты
     ctx.fillStyle = '#7dc4ff';
     ctx.font = 'bold 11px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(`Анкета ${this.profileIndex + 1} из ${total}`, 180, 124);
 
-    // Карточка анкеты
     ctx.fillStyle = '#1b2b44';
     ctx.fillRect(38, 140, 284, 332);
     ctx.strokeStyle = profile.isSonya ? '#ff7b9c' : '#43608a';
     ctx.lineWidth = 2;
     ctx.strokeRect(38, 140, 284, 332);
 
-    // Аватар 160x160 по центру карточки
     const avX = 100;
     const avY = 156;
     const avSize = 160;
@@ -202,14 +202,12 @@ export class TelegramBotMinigame {
     ctx.lineWidth = 2;
     ctx.strokeRect(avX, avY, avSize, avSize);
 
-    // Имя и город
     ctx.fillStyle = '#ffd580';
     ctx.font = 'bold 14px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     ctx.fillText(profile.name, 180, 328);
 
-    // Описание анкеты
     ctx.fillStyle = '#eaf0fa';
     ctx.font = '11px monospace';
     const bioLines = this.wrapText(ctx, profile.bio, 256);
@@ -217,14 +215,12 @@ export class TelegramBotMinigame {
       ctx.fillText(l, 180, 354 + i * 16);
     });
 
-    // Подсказка/реакция
     if (this.noticeText) {
       ctx.fillStyle = '#ff9eb5';
       ctx.font = 'bold 10px monospace';
       ctx.fillText(this.noticeText, 180, 444);
     }
 
-    // Кнопки «Пропустить» и «Написать»
     const btns = [
       { label: '👎 Пропустить', x: 42, w: 130 },
       { label: '❤ Написать', x: 188, w: 130 }
@@ -246,7 +242,6 @@ export class TelegramBotMinigame {
   }
 
   renderPickMsg(ctx) {
-    // Мини-шапка с портретом Сони
     ctx.fillStyle = '#1b2b44';
     ctx.fillRect(38, 118, 284, 54);
     ctx.strokeStyle = '#ff7b9c';
@@ -297,7 +292,6 @@ export class TelegramBotMinigame {
     ctx.fillStyle = `rgb(${r},${g},${b})`;
     ctx.fillRect(26, 106, 308, 470);
 
-    // Солнце / луна
     const cx = 56 + p * 248;
     const cy = 280 - Math.sin(p * Math.PI) * 110;
     ctx.fillStyle = p < 0.25 || p > 0.78 ? '#f4f1ea' : '#ffd580';
@@ -317,19 +311,19 @@ export class TelegramBotMinigame {
 
     ctx.fillStyle = '#cfe2ff';
     ctx.font = '11px monospace';
-    ctx.fillText('Дзынь! Новое сообщение от Сони', 180, 362);
+    ctx.fillText('Тем временем у Сони дома…', 180, 362);
   }
 
   renderChat(ctx) {
-    // Заголовок чата с Соней
+    // Заголовок чата с Максимом (смотрим глазами Сони!)
     ctx.fillStyle = '#1b2b44';
     ctx.fillRect(26, 106, 308, 42);
-    this.assets.drawPortrait(ctx, 'gf_smile', 36, 111, 32, false);
+    this.assets.drawPortrait(ctx, 'hero_smile', 36, 111, 32, false);
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 12px monospace';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText('Соня', 78, 121);
+    ctx.fillText('Максим', 78, 121);
     ctx.fillStyle = '#7dc4ff';
     ctx.font = '10px monospace';
     ctx.fillText('в сети', 78, 136);
@@ -337,16 +331,17 @@ export class TelegramBotMinigame {
     const visible = this.chatHistory.slice(-5);
     let y = 160;
     for (const item of visible) {
-      const isMax = item.from === 'max';
+      // Глазами Сони: сообщения Сони справа, сообщения Максима слева!
+      const isGirl = item.from === 'gf';
       ctx.font = '11px monospace';
       const lines = this.wrapText(ctx, item.text, 210);
       const boxH = 16 + lines.length * 15;
       const boxW = 228;
-      const boxX = isMax ? 96 : 36;
+      const boxX = isGirl ? 96 : 36;
 
-      ctx.fillStyle = isMax ? '#2b5278' : '#1f2e47';
+      ctx.fillStyle = isGirl ? '#2b5278' : '#1f2e47';
       ctx.fillRect(boxX, y, boxW, boxH);
-      ctx.strokeStyle = isMax ? '#5d95cc' : '#4a648f';
+      ctx.strokeStyle = isGirl ? '#5d95cc' : '#4a648f';
       ctx.lineWidth = 1.5;
       ctx.strokeRect(boxX, y, boxW, boxH);
 
@@ -370,7 +365,7 @@ export class TelegramBotMinigame {
     ctx.font = 'bold 11px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const hint = this.chatIndex < this.data.chatReplies.length ? '[A] или тап — Далее' : '[A] Договориться о встрече ♥';
+    const hint = this.chatIndex < this.data.chatReplies.length ? '[A] или тап — Ответить' : '[A] Пора собираться на встречу! ♥';
     ctx.fillText(hint, 180, 545);
   }
 

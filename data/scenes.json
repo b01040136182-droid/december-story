@@ -81,50 +81,99 @@
       "bg": "bg_gf_room",
       "playerSheet": "girl_indoor",
       "isWinter": false,
-      "spawn": { "x": 176, "y": 420 },
-      "floorBounds": { "minX": 188, "maxX": 292, "minY": 484, "maxY": 544 },
+      "spawn": { "x": 184, "y": 420 },
+      "floorBounds": { "minX": 170, "maxX": 292, "minY": 470, "maxY": 546 },
       "colliders": [],
       "introDialogue": [
         {
           "speaker": "Соня",
-          "portrait": "gf_smile",
-          "text": "А это моя комната! За окном тоже идёт снег, а на телефоне пришло новое сообщение..."
+          "portrait": "gf_surprised",
+          "text": "О, телефон на столе пиликнул! Пойду посмотрю, кто мне написал."
         }
       ],
       "hotspots": [
         {
-          "id": "mirror",
-          "label": "Зеркало",
-          "icon": { "col": 0, "row": 1 },
-          "iconX": 110,
-          "iconY": 350,
-          "x": 195,
+          "id": "phone_girl",
+          "label": "Телефон",
+          "icon": { "col": 0, "row": 2 },
+          "iconX": 304,
+          "iconY": 416,
+          "x": 276,
           "y": 496,
-          "radius": 56,
+          "radius": 58,
+          "action": "girl_open_chat",
           "dialogue": [
             {
               "speaker": "Соня",
-              "portrait": "gf_normal",
-              "text": "Огоньки вокруг зеркала создают такой тёплый зимний уют."
+              "portrait": "gf_smile",
+              "text": "Новое сообщение в Telegram-боте... Открываю!"
             }
           ]
         },
         {
-          "id": "laptop",
-          "label": "Ноутбук и чай",
-          "icon": { "col": 0, "row": 2 },
-          "iconX": 308,
-          "iconY": 410,
-          "x": 274,
-          "y": 506,
+          "id": "mirror",
+          "label": "Зеркало",
+          "icon": { "col": 0, "row": 0 },
+          "iconX": 112,
+          "iconY": 356,
+          "x": 178,
+          "y": 484,
           "radius": 56,
+          "prepTask": "mirror",
+          "dialogue": [
+            {
+              "speaker": "Соня",
+              "portrait": "gf_smile",
+              "text": "Поправила волосы и лёгкий макияж у зеркала. Вроде отлично выгляжу!"
+            }
+          ]
+        },
+        {
+          "id": "wardrobe",
+          "label": "Шкаф",
+          "icon": { "col": 1, "row": 1 },
+          "iconX": 296,
+          "iconY": 286,
+          "x": 274,
+          "y": 476,
+          "radius": 56,
+          "prepTask": "wardrobe",
+          "dialogue": [
+            {
+              "speaker": "Соня",
+              "portrait": "gf_laugh",
+              "text": "Выбрала самое уютное зимнее пальто и тёплый шарфик. Точно не замёрзну!"
+            }
+          ]
+        },
+        {
+          "id": "perfume",
+          "label": "Духи",
+          "icon": { "col": 2, "row": 0 },
+          "iconX": 78,
+          "iconY": 424,
+          "x": 176,
+          "y": 514,
+          "radius": 56,
+          "prepTask": "perfume",
           "dialogue": [
             {
               "speaker": "Соня",
               "portrait": "gf_blush",
-              "text": "Ого, мне написал какой-то Максим! Очень милое сообщение :)"
+              "text": "Пшикнулась любимыми духами на комоде. Всё должно быть идеально!"
             }
           ]
+        },
+        {
+          "id": "bag",
+          "label": "Выйти на встречу",
+          "icon": { "col": 2, "row": 5 },
+          "iconX": 220,
+          "iconY": 540,
+          "x": 220,
+          "y": 538,
+          "radius": 48,
+          "action": "girl_finish_prep"
         }
       ]
     }

@@ -1,4 +1,4 @@
-import { TelegramBotMinigame } from './minigames.js?v=5';
+import { TelegramBotMinigame } from './minigames.js?v=6';
 
 export class SceneManager {
   constructor(assets, audio, dialogue, scenesData) {
@@ -10,6 +10,9 @@ export class SceneManager {
     this.mode = 'title'; // 'title' | 'explore' | 'minigame'
     this.currentChapterId = 'ch1';
     this.minigame = null;
+    this.firstMessageText = '';
+    this.girlChatDone = false;
+    this.girlPrepTasks = { mirror: false, wardrobe: false, perfume: false };
 
     this.player = {
       x: 146,
@@ -33,6 +36,11 @@ export class SceneManager {
     this.player.facingLeft = false;
     this.mode = 'explore';
 
+    if (chapterId === 'ch1_girl_room') {
+      this.girlChatDone = false;
+      this.girlPrepTasks = { mirror: false, wardrobe: false, perfume: false };
+    }
+
     if (ch.introDialogue && ch.introDialogue.length > 0) {
       this.dialogue.start(ch.introDialogue, null, Boolean(ch.isWinter));
     }
@@ -44,11 +52,45 @@ export class SceneManager {
       this.assets,
       this.audio,
       this.data.minigames.telegramBot,
-      () => {
+      (sentMsg) => {
+        this.firstMessageText = sentMsg;
         this.minigame = null;
         this.startChapter('ch1_girl_room');
-      }
+      },
+      { mode: 'boy_send' }
     );
+  }
+
+  openGirlChatMinigame() {
+    this.mode = 'minigame';
+    this.minigame = new TelegramBotMinigame(
+      this.assets,
+      this.audio,
+      this.data.minigames.telegramBot,
+      () => {
+        this.minigame = null;
+        this.mode = 'explore';
+        this.girlChatDone = true;
+        this.dialogue.start([
+          {
+            speaker: 'Соня',
+            portrait: 'gf_blush',
+            text: 'Ура! Мы договорились встретиться! Надо собраться: заглянуть к зеркалу, выбрать образ в шкафу и надушиться!'
+          }
+        ]);
+      },
+      { mode: 'girl_chat', initialMessage: this.firstMessageText }
+    );
+  }
+
+  getActiveHotspots(ch) {
+    if (this.currentChapterId !== 'ch1_girl_room') {
+      return ch.hotspots || [];
+    }
+    if (!this.girlChatDone) {
+      return (ch.hotspots || []).filter((hs) => hs.id === 'phone_girl');
+    }
+    return (ch.hotspots || []).filter((hs) => hs.id !== 'phone_girl');
   }
 
   handleCanvasTap(cx, cy) {
@@ -71,7 +113,7 @@ export class SceneManager {
     // Тап прямо по иконке интерактивной точки или по подсказке [A]
     if (this.mode === 'explore' && typeof cx === 'number' && typeof cy === 'number') {
       const ch = this.data.chapters[this.currentChapterId];
-      for (const hs of ch.hotspots || []) {
+      for (const hs of this.getActiveHotspots(ch)) {
         const ix = hs.iconX ?? hs.x;
         const iy = hs.iconY ?? hs.y - 46;
         if (Math.hypot(cx - ix, cy - iy) <= 32) {
@@ -95,6 +137,42 @@ export class SceneManager {
       this.dialogue.start(hs.dialogue, () => {
         this.openTelegramMinigame();
       }, Boolean(ch.isWinter));
+      return;
+    }
+    if (hs.action === 'girl_open_chat') {
+      this.dialogue.start(hs.dialogue, () => {
+        this.openGirlChatMinigame();
+      }, Boolean(ch.isWinter));
+      return;
+    }
+    if (hs.prepTask) {
+      if (!this.girlPrepTasks[hs.prepTask]) {
+        this.girlPrepTasks[hs.prepTask] = true;
+        this.audio.playSfx('sfx_heart');
+      }
+      this.dialogue.start(hs.dialogue, null, Boolean(ch.isWinter));
+      return;
+    }
+    if (hs.action === 'girl_finish_prep') {
+      const doneCount = Object.values(this.girlPrepTasks).filter(Boolean).length;
+      if (doneCount < 3) {
+        this.dialogue.start([
+          {
+            speaker: 'Соня',
+            portrait: 'gf_normal',
+            text: `Сначала нужно полностью собраться! Готово ${doneCount} из 3 (зеркало, шкаф, духи).`
+          }
+        ]);
+      } else {
+        this.audio.playSfx('sfx_heart');
+        this.dialogue.start([
+          {
+            speaker: 'Соня',
+            portrait: 'gf_laugh',
+            text: 'Я готова! Пора ехать в ТЦ на встречу с Максимом! (Глава 2 — в следующей части!)'
+          }
+        ]);
+      }
       return;
     }
     if (hs.dialogue) {
@@ -191,7 +269,7 @@ export class SceneManager {
     this.nearbyHotspot = null;
     let bestDist = Infinity;
 
-    for (const hs of ch.hotspots || []) {
+    for (const hs of this.getActiveHotspots(ch)) {
       const dist = Math.hypot(footX - hs.x, footY - hs.y);
       if (dist <= (hs.radius || 52) && dist < bestDist) {
         bestDist = dist;
@@ -225,14 +303,30 @@ export class SceneManager {
     }
 
     // Иконки интерактивных точек из UI_Interactions.png
-    for (const hs of ch.hotspots || []) {
+    for (const hs of this.getActiveHotspots(ch)) {
       if (hs.icon) {
+        if (hs.prepTask && this.girlPrepTasks[hs.prepTask]) continue;
         const ix = hs.iconX ?? hs.x;
         const iy = hs.iconY ?? hs.y - 46;
         const isNear = this.nearbyHotspot && this.nearbyHotspot.id === hs.id;
         const size = isNear ? 34 : 28;
         this.assets.drawIcon(ctx, hs.icon.col, hs.icon.row, ix - size / 2, iy - size / 2, size, size);
       }
+    }
+
+    // Плашка прогресса сборов в комнате Сони
+    if (this.currentChapterId === 'ch1_girl_room' && this.girlChatDone) {
+      const done = Object.values(this.girlPrepTasks).filter(Boolean).length;
+      ctx.fillStyle = 'rgba(13, 18, 36, 0.88)';
+      ctx.fillRect(14, 14, 210, 26);
+      ctx.strokeStyle = done === 3 ? '#7dff9b' : '#ffd580';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(14, 14, 210, 26);
+      ctx.fillStyle = done === 3 ? '#7dff9b' : '#ffd580';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(done === 3 ? 'Сборы: 3/3 — можно выходить!' : `Сборы на встречу: ${done}/3`, 22, 27);
     }
 
     // Статичный спрайт персонажа (Максим или Соня, кадр 0, строка 0 — без анимации)
