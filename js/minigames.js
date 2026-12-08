@@ -386,3 +386,114 @@ export class TelegramBotMinigame {
     return lines;
   }
 }
+
+
+export class CatchMomentMinigame {
+  constructor(assets, audio, onHit, onComplete) {
+    this.assets = assets;
+    this.audio = audio;
+    this.onHit = onHit;
+    this.onComplete = onComplete;
+
+    this.hits = 0;
+    this.targetHits = 3;
+    this.pos = 0.12;
+    this.dir = 1;
+    this.speed = 0.85;
+    this.feedback = 'Поймай момент — нажми [A] в центре!';
+    this.missReplies = [
+      'Ой, чуть поспешил… Ещё разок!',
+      'Снежинка на нос упала! Пробуем снова.',
+      'Почти! Сердце бьётся быстрее…'
+    ];
+    this.missIdx = 0;
+  }
+
+  handleTap() {
+    this.tryHit();
+  }
+
+  tryHit() {
+    if (this.pos >= 0.37 && this.pos <= 0.63) {
+      this.hits++;
+      this.audio.playSfx('sfx_heart');
+      this.feedback = `Есть! (${this.hits}/${this.targetHits})`;
+      if (this.onHit) this.onHit(this.hits);
+      if (this.hits >= this.targetHits) {
+        this.onComplete();
+      }
+    } else {
+      this.audio.playSfx('sfx_blip');
+      this.feedback = this.missReplies[this.missIdx % this.missReplies.length];
+      this.missIdx++;
+    }
+  }
+
+  update(dt, input) {
+    this.pos += this.dir * this.speed * dt;
+    if (this.pos >= 1) {
+      this.pos = 1;
+      this.dir = -1;
+    } else if (this.pos <= 0) {
+      this.pos = 0;
+      this.dir = 1;
+    }
+
+    if (input.justPressed('action')) {
+      this.tryHit();
+    }
+  }
+
+  render(ctx) {
+    const boxX = 18;
+    const boxY = 492;
+    const boxW = 324;
+    const boxH = 114;
+
+    ctx.fillStyle = 'rgba(13, 18, 36, 0.93)';
+    ctx.fillRect(boxX, boxY, boxW, boxH);
+    ctx.strokeStyle = '#ffd580';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+    // Счётчик сердечек
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold 12px monospace';
+    ctx.fillStyle = '#ff9eb5';
+    let hearts = '';
+    for (let i = 0; i < this.targetHits; i++) {
+      hearts += i < this.hits ? '♥ ' : '♡ ';
+    }
+    ctx.fillText(`Поймать момент: ${hearts.trim()}`, 180, boxY + 22);
+
+    // Горизонтальная полоса
+    const barX = 42;
+    const barY = boxY + 46;
+    const barW = 276;
+    const barH = 22;
+
+    ctx.fillStyle = '#1b2642';
+    ctx.fillRect(barX, barY, barW, barH);
+    ctx.strokeStyle = '#596c9e';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(barX, barY, barW, barH);
+
+    // Подсвеченная зона в центре (0.37..0.63)
+    const zoneX = barX + barW * 0.37;
+    const zoneW = barW * 0.26;
+    ctx.fillStyle = 'rgba(255, 123, 156, 0.35)';
+    ctx.fillRect(zoneX, barY + 1, zoneW, barH - 2);
+    ctx.strokeStyle = '#ffd580';
+    ctx.strokeRect(zoneX, barY + 1, zoneW, barH - 2);
+
+    // Движущееся пиксельное сердечко из UI_Interactions.png
+    const hx = barX + this.pos * barW;
+    this.assets.drawIcon(ctx, 0, 0, hx - 14, barY - 3, 28, 28);
+
+    // Подсказка
+    ctx.fillStyle = '#f4f1ea';
+    ctx.font = '11px monospace';
+    ctx.fillText(this.feedback, 180, boxY + 90);
+  }
+}

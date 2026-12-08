@@ -176,6 +176,144 @@
           "action": "girl_finish_prep"
         }
       ]
+    },
+    "ch2_mall": {
+      "id": "ch2_mall",
+      "date": "18 декабря",
+      "title": "Первая встреча · ТЦ",
+      "calendarCol": 3,
+      "bg": "bg_ch2_mall",
+      "playerSheet": "boy_winter",
+      "followerSheet": "girl_winter",
+      "isWinter": true,
+      "follower": true,
+      "snow": false,
+      "spawn": { "x": 68, "y": 470 },
+      "floorBounds": { "minX": 44, "maxX": 316, "minY": 460, "maxY": 612 },
+      "colliders": [],
+      "introDialogue": [
+        {
+          "speaker": "Соня",
+          "portrait": "gf_smile",
+          "text": "Привет, Максим! Наконец-то встретились вживую. В жизни ты ещё милее!"
+        },
+        {
+          "speaker": "Максим",
+          "portrait": "hero_blush",
+          "text": "Привет, Соня! Очень рад тебя видеть. Погуляем немного по ТЦ?"
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "mall_tree",
+          "label": "Новогодняя ёлка",
+          "icon": { "col": 0, "row": 1 },
+          "iconX": 180,
+          "iconY": 370,
+          "x": 180,
+          "y": 472,
+          "radius": 58,
+          "dialogue": [
+            {
+              "speaker": "Соня",
+              "portrait": "gf_laugh",
+              "text": "Ого, какая огромная ёлка! Сразу хочется мандаринов и новогоднего чуда."
+            },
+            {
+              "speaker": "Максим",
+              "portrait": "hero_smile",
+              "text": "По-моему, чудо уже случилось сегодня :)"
+            }
+          ]
+        },
+        {
+          "id": "mall_cocoa",
+          "label": "Горячий шоколад",
+          "icon": { "col": 1, "row": 1 },
+          "iconX": 116,
+          "iconY": 428,
+          "x": 118,
+          "y": 498,
+          "radius": 56,
+          "dialogue": [
+            {
+              "speaker": "Максим",
+              "portrait": "hero_smile",
+              "text": "Возьмём по горячему шоколаду с собой — на улице морозно."
+            },
+            {
+              "speaker": "Соня",
+              "portrait": "gf_smile",
+              "text": "Отличная идея! С тобой мне точно будет тепло."
+            }
+          ]
+        },
+        {
+          "id": "mall_exit",
+          "label": "Выйти в парк",
+          "icon": { "col": 2, "row": 5 },
+          "iconX": 318,
+          "iconY": 500,
+          "x": 300,
+          "y": 524,
+          "radius": 54,
+          "action": "goto_park",
+          "dialogue": [
+            {
+              "speaker": "Соня",
+              "portrait": "gf_smile",
+              "text": "Пойдём в парк рядом с ТЦ? Там, наверное, так красиво под снегом!"
+            }
+          ]
+        }
+      ]
+    },
+    "ch2_park": {
+      "id": "ch2_park",
+      "date": "18 декабря",
+      "title": "Зимний парк",
+      "calendarCol": 3,
+      "bg": "bg_ch2_park",
+      "playerSheet": "boy_winter",
+      "followerSheet": "girl_winter",
+      "isWinter": true,
+      "follower": true,
+      "snow": true,
+      "spawn": { "x": 236, "y": 476 },
+      "floorBounds": { "minX": 44, "maxX": 316, "minY": 472, "maxY": 612 },
+      "colliders": [],
+      "introDialogue": [
+        {
+          "speaker": "Максим",
+          "portrait": "hero_smile",
+          "text": "Какой тихий зимний вечер... Вон там свободная лавочка под фонарём."
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "park_bench",
+          "label": "Лавочка",
+          "icon": { "col": 0, "row": 0 },
+          "iconX": 134,
+          "iconY": 412,
+          "x": 144,
+          "y": 496,
+          "radius": 62,
+          "action": "catch_moment_minigame",
+          "dialogue": [
+            {
+              "speaker": "Соня",
+              "portrait": "gf_blush",
+              "text": "Как же уютно... Мне с тобой так спокойно, Максим."
+            },
+            {
+              "speaker": "Максим",
+              "portrait": "hero_blush",
+              "text": "Мне тоже. Кажется, я этого момента весь день ждал..."
+            }
+          ]
+        }
+      ]
     }
   },
   "minigames": {

@@ -1,8 +1,8 @@
-import { AssetLoader } from './assets.js?v=6';
-import { AudioManager } from './audio.js?v=6';
-import { InputManager } from './input.js?v=6';
-import { DialogueManager } from './dialogue.js?v=6';
-import { SceneManager } from './scenes.js?v=6';
+import { AssetLoader } from './assets.js?v=7';
+import { AudioManager } from './audio.js?v=7';
+import { InputManager } from './input.js?v=7';
+import { DialogueManager } from './dialogue.js?v=7';
+import { SceneManager } from './scenes.js?v=7';
 
 async function bootstrap() {
   const canvas = document.getElementById('game-canvas');
@@ -23,7 +23,7 @@ async function bootstrap() {
 
   const [, scenesResp] = await Promise.all([
     assets.loadAll(),
-    fetch('data/scenes.json?v=6')
+    fetch('data/scenes.json?v=7')
   ]);
   const scenesData = await scenesResp.json();
 
@@ -43,11 +43,12 @@ async function bootstrap() {
 
   const chaptersMeta = [
     { id: 'title', label: '0. Титульный экран', unlocked: true },
-    { id: 'ch1', label: '1. Комната Максима (3 дек)', unlocked: true },
-    { id: 'telegram', label: '1б. Экран Telegram-бота', unlocked: true },
-    { id: 'ch1_girl_room', label: '1в. Комната Сони', unlocked: true },
-    { id: 'ch2', label: '2. ТЦ и Парк (Часть 3)', unlocked: false },
-    { id: 'ch4', label: '4. Общежитие и Финал (Часть 4)', unlocked: false }
+    { id: 'ch1', label: '1. 3 дек · Комната Максима', unlocked: true },
+    { id: 'telegram', label: '1б. 3 дек · Telegram-бот', unlocked: true },
+    { id: 'ch1_girl_room', label: '1в. 3 дек · Комната Сони', unlocked: true },
+    { id: 'ch2_mall', label: '2а. 18 дек · ТЦ', unlocked: true },
+    { id: 'ch2_park', label: '2б. 18 дек · Зимний парк', unlocked: true },
+    { id: 'ch4', label: '3–4. 28 дек и 6 янв (Часть 4)', unlocked: false }
   ];
 
   function renderChapterList() {
