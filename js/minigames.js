@@ -1663,3 +1663,527 @@ export class TidyRoomMinigame {
     ctx.fillText(this.feedback, 180, 518);
   }
 }
+
+
+export class SnowmanMinigame {
+  constructor(assets, audio, onComplete) {
+    this.assets = assets;
+    this.audio = audio;
+    this.onComplete = onComplete;
+
+    this.styles = [
+      { id: 'scarf', title: 'Красный шарфик и морковка', desc: 'Классический зимний образ' },
+      { id: 'ushanka', title: 'Тёплая шапка-ушанка', desc: 'Точно не замёрзнет в январе' },
+      { id: 'sonya_scarf', title: 'Шарфик Сони и улыбка', desc: 'Самый милый снеговик в парке' }
+    ];
+    this.phase = 'stack'; // 'stack' | 'style' | 'done'
+    this.placed = 0; // 0..3
+    this.radii = [34, 25, 18];
+    this.ballX = 180;
+    this.ballY = 228;
+    this.ballDir = 1;
+    this.ballSpeed = 150;
+    this.dropping = false;
+    this.dropVy = 0;
+
+    this.styleIndex = 0;
+    this.chosenStyle = this.styles[0];
+    this.puffs = [];
+    this.animTime = 0;
+    this.doneTimer = 0;
+    this.feedback = 'Нажми [A] или тапни — поставь снежный ком!';
+  }
+
+  getTargetY(level) {
+    if (level === 0) return 426;
+    if (level === 1) return 376;
+    return 338;
+  }
+
+  handleTap(cx, cy) {
+    if (this.phase === 'stack') {
+      this.dropSnowball();
+    } else if (this.phase === 'style') {
+      for (let i = 0; i < this.styles.length; i++) {
+        const y = 204 + i * 86;
+        if (cx >= 34 && cx <= 326 && cy >= y && cy <= y + 72) {
+          this.styleIndex = i;
+          this.confirmStyle();
+          return;
+        }
+      }
+    } else if (this.phase === 'done' && this.doneTimer >= 0.4) {
+      this.onComplete(this.chosenStyle);
+    }
+  }
+
+  dropSnowball() {
+    if (this.dropping || this.phase !== 'stack') return;
+    this.dropping = true;
+    this.dropVy = 80;
+    this.audio.playSfx('sfx_blip');
+  }
+
+  confirmStyle() {
+    this.chosenStyle = this.styles[this.styleIndex];
+    this.phase = 'done';
+    this.doneTimer = 0;
+    this.audio.playSfx('sfx_heart');
+    this.feedback = 'Снеговик готов! Соня в восторге ♥';
+  }
+
+  spawnPuff(x, y) {
+    for (let i = 0; i < 10; i++) {
+      this.puffs.push({
+        x: x + (Math.random() - 0.5) * 32,
+        y,
+        vx: (Math.random() - 0.5) * 50,
+        vy: -20 - Math.random() * 35,
+        life: 0.65 + Math.random() * 0.25
+      });
+    }
+  }
+
+  update(dt, input) {
+    this.animTime += dt;
+
+    for (let i = this.puffs.length - 1; i >= 0; i--) {
+      const p = this.puffs[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0) this.puffs.splice(i, 1);
+    }
+
+    if (this.phase === 'stack') {
+      if (!this.dropping) {
+        this.ballX += this.ballDir * this.ballSpeed * dt;
+        if (this.ballX >= 280) {
+          this.ballX = 280;
+          this.ballDir = -1;
+        } else if (this.ballX <= 80) {
+          this.ballX = 80;
+          this.ballDir = 1;
+        }
+        if (input.justPressed('action')) {
+          this.dropSnowball();
+        }
+      } else {
+        this.dropVy += 680 * dt;
+        this.ballY += this.dropVy * dt;
+        const targetY = this.getTargetY(this.placed);
+        if (this.ballY >= targetY) {
+          if (Math.abs(this.ballX - 180) <= 34) {
+            this.placed++;
+            this.dropping = false;
+            this.ballY = 228;
+            this.spawnPuff(180, targetY);
+            this.audio.playSfx('sfx_heart');
+            if (this.placed >= 3) {
+              this.phase = 'style';
+              this.feedback = 'Теперь выбери наряд для снеговика!';
+            } else {
+              this.feedback = `Отлично! Ком ${this.placed}/3 поставлен`;
+            }
+          } else {
+            this.dropping = false;
+            this.ballY = 228;
+            this.audio.playSfx('sfx_blip');
+            this.feedback = 'Ой, скатился в сугроб! Попробуй по центру :)';
+          }
+        }
+      }
+      return;
+    }
+
+    if (this.phase === 'style') {
+      if (input.justPressed('up')) {
+        this.styleIndex = (this.styleIndex - 1 + this.styles.length) % this.styles.length;
+        this.audio.playSfx('sfx_blip');
+      } else if (input.justPressed('down')) {
+        this.styleIndex = (this.styleIndex + 1) % this.styles.length;
+        this.audio.playSfx('sfx_blip');
+      } else if (input.justPressed('action')) {
+        this.confirmStyle();
+      }
+      return;
+    }
+
+    if (this.phase === 'done') {
+      this.doneTimer += dt;
+      if (this.doneTimer >= 1.5 || (this.doneTimer >= 0.4 && input.justPressed('action'))) {
+        this.onComplete(this.chosenStyle);
+      }
+    }
+  }
+
+  drawSnowball(ctx, cx, cy, r) {
+    const x = Math.round(cx - r);
+    const y = Math.round(cy - r);
+    const d = r * 2;
+    ctx.fillStyle = '#d8e4f5';
+    ctx.fillRect(x + 4, y + 4, d - 8, d - 8);
+    ctx.fillStyle = '#eef5ff';
+    ctx.fillRect(x + 2, y + 6, d - 4, d - 12);
+    ctx.fillRect(x + 6, y + 2, d - 12, d - 4);
+    // Тень справа-снизу
+    ctx.fillStyle = '#b9cce8';
+    ctx.fillRect(x + d - 10, y + 8, 6, d - 16);
+    ctx.fillRect(x + 8, y + d - 8, d - 16, 5);
+    // Блик слева-сверху
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x + 6, y + 5, Math.max(4, Math.round(r * 0.45)), Math.max(4, Math.round(r * 0.35)));
+  }
+
+  drawFinishedSnowman(ctx, styleId) {
+    this.drawSnowball(ctx, 180, 426, 34);
+    this.drawSnowball(ctx, 180, 376, 25);
+    this.drawSnowball(ctx, 180, 338, 18);
+
+    // Глазки и пуговки
+    ctx.fillStyle = '#1d243b';
+    ctx.fillRect(173, 332, 3, 4);
+    ctx.fillRect(184, 332, 3, 4);
+    ctx.fillRect(178, 370, 4, 4);
+    ctx.fillRect(178, 382, 4, 4);
+
+    // Нос-морковка
+    ctx.fillStyle = '#f57c2c';
+    ctx.fillRect(179, 337, 9, 4);
+
+    if (styleId === 'scarf' || styleId === 'sonya_scarf') {
+      ctx.fillStyle = styleId === 'sonya_scarf' ? '#f5ebd6' : '#d1384f';
+      ctx.fillRect(162, 353, 36, 7);
+      ctx.fillRect(186, 360, 8, 18);
+    }
+    if (styleId === 'ushanka') {
+      ctx.fillStyle = '#5c3c28';
+      ctx.fillRect(162, 314, 36, 12);
+      ctx.fillRect(158, 322, 7, 14);
+      ctx.fillRect(195, 322, 7, 14);
+    }
+    if (styleId === 'sonya_scarf') {
+      // Улыбка и румянец
+      ctx.fillStyle = '#ff9eb5';
+      ctx.fillRect(168, 338, 4, 3);
+      ctx.fillRect(188, 338, 4, 3);
+    }
+  }
+
+  render(ctx) {
+    ctx.fillStyle = 'rgba(11, 16, 33, 0.88)';
+    ctx.fillRect(0, 0, 360, 640);
+
+    ctx.fillStyle = '#151d36';
+    ctx.fillRect(18, 84, 324, 472);
+    ctx.strokeStyle = '#ffd580';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(18, 84, 324, 472);
+    ctx.strokeStyle = '#4e6799';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(23, 89, 314, 462);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffd580';
+    ctx.font = 'bold 13px monospace';
+    ctx.fillText('⛄ Лепим мини-снеговика', 180, 114);
+
+    if (this.phase === 'style') {
+      ctx.fillStyle = '#cfe2ff';
+      ctx.font = '11px monospace';
+      ctx.fillText('Выбери наряд для снеговика:', 180, 152);
+
+      this.styles.forEach((st, i) => {
+        const y = 204 + i * 86;
+        const sel = this.styleIndex === i;
+        ctx.fillStyle = sel ? '#243a63' : '#1a2542';
+        ctx.fillRect(34, y, 292, 72);
+        ctx.strokeStyle = sel ? '#ffd580' : '#435a85';
+        ctx.lineWidth = sel ? 2.5 : 1.5;
+        ctx.strokeRect(34, y, 292, 72);
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = sel ? '#ffd580' : '#f4e3b8';
+        ctx.font = 'bold 12px monospace';
+        ctx.fillText(`${sel ? '▶ ' : ''}${st.title}`, 48, y + 26);
+
+        ctx.fillStyle = '#dce6f7';
+        ctx.font = '10px monospace';
+        ctx.fillText(st.desc, 48, y + 48);
+      });
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffd580';
+      ctx.font = 'bold 11px monospace';
+      ctx.fillText('[A] или тап — Надеть', 180, 514);
+      return;
+    }
+
+    ctx.fillStyle = '#cfe2ff';
+    ctx.font = '11px monospace';
+    ctx.fillText(this.phase === 'done' ? this.chosenStyle.title : `Снежных комов: ${this.placed} / 3`, 180, 148);
+
+    // Зимняя арена парка
+    const bx = 38;
+    const by = 186;
+    const bw = 284;
+    const bh = 296;
+    const grad = ctx.createLinearGradient(0, by, 0, by + bh);
+    grad.addColorStop(0, '#0f1833');
+    grad.addColorStop(1, '#1f2f54');
+    ctx.fillStyle = grad;
+    ctx.fillRect(bx, by, bw, bh);
+
+    // Сугроб снизу
+    ctx.fillStyle = '#dce8f8';
+    ctx.fillRect(bx, by + bh - 46, bw, 46);
+    ctx.fillStyle = '#eef5ff';
+    ctx.fillRect(bx, by + bh - 46, bw, 10);
+    ctx.strokeStyle = '#4e6799';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(bx, by, bw, bh);
+
+    if (this.phase === 'done') {
+      this.drawFinishedSnowman(ctx, this.chosenStyle.id);
+    } else {
+      for (let i = 0; i < this.placed; i++) {
+        this.drawSnowball(ctx, 180, this.getTargetY(i), this.radii[i]);
+      }
+      if (this.placed < 3) {
+        const r = this.radii[this.placed];
+        // Тонкая пунктирная направляющая под комом
+        ctx.fillStyle = Math.abs(this.ballX - 180) <= 34 ? 'rgba(255, 213, 128, 0.45)' : 'rgba(255, 255, 255, 0.18)';
+        for (let dy = Math.round(this.ballY + r + 4); dy < this.getTargetY(this.placed); dy += 12) {
+          ctx.fillRect(Math.round(this.ballX - 1), dy, 2, 5);
+        }
+        this.drawSnowball(ctx, this.ballX, this.ballY, r);
+      }
+    }
+
+    for (const p of this.puffs) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(Math.round(p.x), Math.round(p.y), 4, 4);
+    }
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = this.phase === 'done' ? '#7dff9b' : '#f4f1ea';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText(this.feedback, 180, 518);
+  }
+}
+
+
+export class SnowflakeCatchMinigame {
+  constructor(assets, audio, onComplete) {
+    this.assets = assets;
+    this.audio = audio;
+    this.onComplete = onComplete;
+
+    this.mittenX = 180;
+    this.targetX = null;
+    this.mittenY = 442;
+    this.mittenW = 46;
+    this.caught = 0;
+    this.targetCaught = 8;
+
+    this.flakes = [];
+    this.spawnTimer = 0.25;
+    this.sparkles = [];
+    this.animTime = 0;
+    this.done = false;
+    this.doneTimer = 0;
+    this.feedback = 'Лови снежинки варежкой! (D-pad или тап)';
+  }
+
+  handleTap(cx, cy) {
+    if (this.done) {
+      if (this.doneTimer >= 0.4) this.onComplete();
+      return;
+    }
+    if (cx >= 34 && cx <= 326 && cy >= 186 && cy <= 486) {
+      this.targetX = Math.max(62, Math.min(298, cx));
+    }
+  }
+
+  update(dt, input) {
+    this.animTime += dt;
+
+    for (let i = this.sparkles.length - 1; i >= 0; i--) {
+      const s = this.sparkles[i];
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.life -= dt;
+      if (s.life <= 0) this.sparkles.splice(i, 1);
+    }
+
+    if (this.done) {
+      this.doneTimer += dt;
+      if (this.doneTimer >= 1.35 || (this.doneTimer >= 0.4 && input.justPressed('action'))) {
+        this.onComplete();
+      }
+      return;
+    }
+
+    const moveSpeed = 230;
+    if (input.isHeld('left')) {
+      this.mittenX -= moveSpeed * dt;
+      this.targetX = null;
+    } else if (input.isHeld('right')) {
+      this.mittenX += moveSpeed * dt;
+      this.targetX = null;
+    } else if (this.targetX !== null) {
+      const dx = this.targetX - this.mittenX;
+      if (Math.abs(dx) <= 4) {
+        this.mittenX = this.targetX;
+        this.targetX = null;
+      } else {
+        this.mittenX += Math.sign(dx) * Math.min(Math.abs(dx), moveSpeed * 1.25 * dt);
+      }
+    }
+    this.mittenX = Math.max(62, Math.min(298, this.mittenX));
+
+    this.spawnTimer -= dt;
+    if (this.spawnTimer <= 0) {
+      this.spawnTimer = 0.62;
+      this.flakes.push({
+        x: 56 + Math.random() * 248,
+        y: 196,
+        vy: 78 + Math.random() * 38,
+        sway: Math.random() * Math.PI * 2
+      });
+    }
+
+    for (let i = this.flakes.length - 1; i >= 0; i--) {
+      const f = this.flakes[i];
+      f.y += f.vy * dt;
+      f.x += Math.sin(this.animTime * 3 + f.sway) * 20 * dt;
+
+      if (f.y >= this.mittenY - 12 && f.y <= this.mittenY + 14 && Math.abs(f.x - this.mittenX) <= this.mittenW / 2 + 4) {
+        this.flakes.splice(i, 1);
+        this.caught++;
+        this.audio.playSfx('sfx_heart');
+        for (let k = 0; k < 6; k++) {
+          this.sparkles.push({
+            x: this.mittenX + (Math.random() - 0.5) * 22,
+            y: this.mittenY - 8,
+            vx: (Math.random() - 0.5) * 44,
+            vy: -25 - Math.random() * 35,
+            life: 0.55
+          });
+        }
+        if (this.caught >= this.targetCaught) {
+          this.done = true;
+          this.doneTimer = 0;
+          this.feedback = 'Поймали целую горсть снежинок! ♥';
+        } else {
+          this.feedback = `Поймано: ${this.caught} из ${this.targetCaught} ❄`;
+        }
+        continue;
+      }
+
+      if (f.y > 472) {
+        this.flakes.splice(i, 1);
+      }
+    }
+  }
+
+  drawMitten(ctx, cx, cy) {
+    const x = Math.round(cx - 18);
+    const y = Math.round(cy - 14);
+    // Вязаная красная варежка с белым манжетом
+    ctx.fillStyle = '#c43b57';
+    ctx.fillRect(x, y, 30, 26);
+    ctx.fillRect(x + 4, y - 4, 22, 6);
+    // Большой палец
+    ctx.fillRect(x + 28, y + 6, 9, 12);
+    // Светлый блик
+    ctx.fillStyle = '#de5b76';
+    ctx.fillRect(x + 4, y + 2, 8, 12);
+    // Белый пушистый манжет
+    ctx.fillStyle = '#f4f1ea';
+    ctx.fillRect(x - 2, y + 20, 34, 8);
+    ctx.fillStyle = '#ffd580';
+    ctx.fillRect(x + 11, y + 8, 6, 6);
+  }
+
+  render(ctx) {
+    ctx.fillStyle = 'rgba(11, 16, 33, 0.88)';
+    ctx.fillRect(0, 0, 360, 640);
+
+    ctx.fillStyle = '#151d36';
+    ctx.fillRect(18, 84, 324, 472);
+    ctx.strokeStyle = '#ffd580';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(18, 84, 324, 472);
+    ctx.strokeStyle = '#4e6799';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(23, 89, 314, 462);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffd580';
+    ctx.font = 'bold 13px monospace';
+    ctx.fillText('❄ Поймай снежинки на варежку', 180, 114);
+
+    ctx.fillStyle = '#cfe2ff';
+    ctx.font = '11px monospace';
+    ctx.fillText(`Снежинки: ${this.caught} / ${this.targetCaught}`, 180, 140);
+
+    const barX = 64;
+    const barY = 156;
+    const barW = 232;
+    ctx.fillStyle = '#0e1529';
+    ctx.fillRect(barX, barY, barW, 12);
+    ctx.fillStyle = this.done ? '#7dff9b' : '#7dc4ff';
+    ctx.fillRect(barX + 2, barY + 2, Math.round(((barW - 4) * this.caught) / this.targetCaught), 8);
+    ctx.strokeStyle = '#4e6799';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(barX, barY, barW, 12);
+
+    const bx = 34;
+    const by = 186;
+    const bw = 292;
+    const bh = 292;
+    const grad = ctx.createLinearGradient(0, by, 0, by + bh);
+    grad.addColorStop(0, '#0d152e');
+    grad.addColorStop(1, '#1e2c52');
+    ctx.fillStyle = grad;
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.strokeStyle = '#4e6799';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(bx, by, bw, bh);
+
+    // Звёзды на небе
+    const stars = [
+      [56, 212], [112, 232], [178, 206], [244, 224], [296, 210], [88, 274], [268, 286]
+    ];
+    stars.forEach(([sx, sy], idx) => {
+      const a = 0.4 + 0.5 * Math.sin(this.animTime * 3 + idx);
+      ctx.fillStyle = `rgba(255, 226, 153, ${a})`;
+      ctx.fillRect(sx, sy, 2, 2);
+    });
+
+    // Снежинки
+    for (const f of this.flakes) {
+      const fx = Math.round(f.x);
+      const fy = Math.round(f.y);
+      ctx.fillStyle = '#eef7ff';
+      ctx.fillRect(fx - 4, fy - 1, 8, 2);
+      ctx.fillRect(fx - 1, fy - 4, 2, 8);
+      ctx.fillStyle = '#9ed5ff';
+      ctx.fillRect(fx - 2, fy - 2, 4, 4);
+    }
+
+    this.drawMitten(ctx, this.mittenX, this.mittenY);
+
+    for (const s of this.sparkles) {
+      ctx.fillStyle = '#ffd580';
+      ctx.fillRect(Math.round(s.x), Math.round(s.y), 3, 3);
+    }
+
+    ctx.fillStyle = this.done ? '#7dff9b' : '#f4f1ea';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText(this.feedback, 180, 518);
+  }
+}

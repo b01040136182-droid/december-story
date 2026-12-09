@@ -349,10 +349,72 @@
         {
           "speaker": "Максим",
           "portrait": "hero_smile",
-          "text": "Какой тихий зимний вечер... Вон там свободная лавочка под фонарём."
+          "text": "Какой тихий зимний вечер… Можно слепить снеговика, поймать снежинки, загадать желание под фонарём — а потом присесть на лавочку!"
         }
       ],
       "hotspots": [
+        {
+          "id": "park_lantern",
+          "label": "Фонарь желаний",
+          "icon": { "col": 2, "row": 0 },
+          "iconX": 50,
+          "iconY": 360,
+          "x": 62,
+          "y": 492,
+          "radius": 56,
+          "parkTask": "lantern",
+          "action": "park_wish",
+          "dialogue": [
+            {
+              "speaker": "Соня",
+              "portrait": "gf_smile",
+              "text": "Тёплый свет фонаря прямо как из сказки! Загадаем желание на этот декабрь?"
+            },
+            {
+              "speaker": "Максим",
+              "portrait": "hero_blush",
+              "text": "Моё желание уже стоит рядом со мной и улыбается ♥"
+            }
+          ]
+        },
+        {
+          "id": "park_snowman",
+          "label": "Слепить снеговика",
+          "icon": { "col": 0, "row": 1 },
+          "iconX": 288,
+          "iconY": 452,
+          "x": 274,
+          "y": 515,
+          "radius": 58,
+          "parkTask": "snowman",
+          "action": "park_snowman_minigame",
+          "dialogue": [
+            {
+              "speaker": "Соня",
+              "portrait": "gf_laugh",
+              "text": "Смотри, какой пушистый снег! Давай слепим нашего маленького снеговика!"
+            }
+          ]
+        },
+        {
+          "id": "park_snowflakes",
+          "label": "Поймать снежинки",
+          "icon": { "col": 1, "row": 1 },
+          "iconX": 196,
+          "iconY": 540,
+          "x": 196,
+          "y": 582,
+          "radius": 58,
+          "parkTask": "snowflakes",
+          "action": "park_snowflakes_minigame",
+          "dialogue": [
+            {
+              "speaker": "Максим",
+              "portrait": "hero_smile",
+              "text": "Проверим, сколько пушистых снежинок удастся поймать на варежку!"
+            }
+          ]
+        },
         {
           "id": "park_bench",
           "label": "Лавочка",

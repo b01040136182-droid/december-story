@@ -4,8 +4,10 @@ import {
   CocoaMinigame,
   GiftMemoryMinigame,
   ConfessionChatMinigame,
-  TidyRoomMinigame
-} from './minigames.js?v=15';
+  TidyRoomMinigame,
+  SnowmanMinigame,
+  SnowflakeCatchMinigame
+} from './minigames.js?v=16';
 
 export class SceneManager {
   constructor(assets, audio, dialogue, scenesData) {
@@ -33,6 +35,9 @@ export class SceneManager {
     this.mallTasks = { cocoa: false, gift: false, photo: false };
     this.mallCocoaFlavor = '';
     this.photoFlashTimer = 0;
+
+    this.parkTasks = { lantern: false, snowman: false, snowflakes: false };
+    this.parkSnowmanStyle = '';
 
     this.coupleAchievementUnlocked = false;
     this.achievementToastTimer = 0;
@@ -138,6 +143,10 @@ export class SceneManager {
       this.mallTasks = { cocoa: false, gift: false, photo: false };
       this.mallCocoaFlavor = '';
       this.photoFlashTimer = 0;
+    }
+    if (chapterId === 'ch2_park') {
+      this.parkTasks = { lantern: false, snowman: false, snowflakes: false };
+      this.parkSnowmanStyle = '';
     }
     if (chapterId === 'ch3_boy_room') {
       this.ch3Done = false;
@@ -439,6 +448,76 @@ export class SceneManager {
       this.mallTasks.photo = true;
       this.audio.playSfx('sfx_heart');
       this.dialogue.start(hs.dialogue, null, Boolean(ch.isWinter));
+      return;
+    }
+    if (hs.action === 'park_wish') {
+      this.parkTasks.lantern = true;
+      this.audio.playSfx('sfx_heart');
+      this.dialogue.start(hs.dialogue, null, Boolean(ch.isWinter));
+      return;
+    }
+    if (hs.action === 'park_snowman_minigame') {
+      this.dialogue.start(
+        hs.dialogue,
+        () => {
+          this.mode = 'minigame';
+          this.minigameOverlay = true;
+          this.minigame = new SnowmanMinigame(this.assets, this.audio, (chosenStyle) => {
+            this.minigame = null;
+            this.minigameOverlay = false;
+            this.mode = 'explore';
+            this.parkTasks.snowman = true;
+            this.parkSnowmanStyle = chosenStyle ? chosenStyle.id : 'scarf';
+            this.audio.playSfx('sfx_heart');
+            this.dialogue.start(
+              [
+                {
+                  speaker: 'Соня',
+                  portrait: 'gf_laugh',
+                  text: `Ура, наш мини-снеговик (${chosenStyle ? chosenStyle.title.toLowerCase() : 'красавец'}) готов! Будет охранять этот парк ♥`
+                }
+              ],
+              null,
+              Boolean(ch.isWinter)
+            );
+          });
+        },
+        Boolean(ch.isWinter)
+      );
+      return;
+    }
+    if (hs.action === 'park_snowflakes_minigame') {
+      this.dialogue.start(
+        hs.dialogue,
+        () => {
+          this.mode = 'minigame';
+          this.minigameOverlay = true;
+          this.minigame = new SnowflakeCatchMinigame(this.assets, this.audio, () => {
+            this.minigame = null;
+            this.minigameOverlay = false;
+            this.mode = 'explore';
+            this.parkTasks.snowflakes = true;
+            this.audio.playSfx('sfx_heart');
+            this.dialogue.start(
+              [
+                {
+                  speaker: 'Соня',
+                  portrait: 'gf_blush',
+                  text: 'Смотри, какие красивые узоры на варежке! Жаль, что они сразу тают…'
+                },
+                {
+                  speaker: 'Максим',
+                  portrait: 'hero_smile',
+                  text: 'Зато этот вечер точно не растает — я его запомню навсегда.'
+                }
+              ],
+              null,
+              Boolean(ch.isWinter)
+            );
+          });
+        },
+        Boolean(ch.isWinter)
+      );
       return;
     }
     if (hs.action === 'goto_park') {
@@ -1005,6 +1084,11 @@ export class SceneManager {
     // Мерцающие огоньки на ёлке в ТЦ и гирляндах в комнатах
     this.renderAmbientLights(ctx);
 
+    // Слепленный мини-снеговик в парке (Глава 2б)
+    if (this.currentChapterId === 'ch2_park' && this.parkTasks.snowman) {
+      this.renderParkSnowman(ctx, 294, 488, this.parkSnowmanStyle);
+    }
+
     // Иконки интерактивных точек (только в режиме explore)
     if (this.mode === 'explore') {
       let iconIdx = 0;
@@ -1013,6 +1097,7 @@ export class SceneManager {
           if (hs.prepTask && this.girlPrepTasks[hs.prepTask]) continue;
           if (hs.mallTask && this.mallTasks[hs.mallTask]) continue;
           if (hs.dormTask && this.dormTasks[hs.dormTask]) continue;
+          if (hs.parkTask && this.parkTasks[hs.parkTask]) continue;
           const ix = hs.iconX ?? hs.x;
           const bob = Math.sin(this.animTime * 3.8 + iconIdx * 1.1) * 3;
           const iy = (hs.iconY ?? hs.y - 46) + bob;
@@ -1093,6 +1178,21 @@ export class SceneManager {
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       ctx.fillText(done === 3 ? 'ТЦ · Всё успели! ♥' : `ТЦ · Дела: ${done}/3`, 22, 27);
+    }
+
+    // Плашка прогулки по парку
+    if (this.currentChapterId === 'ch2_park' && this.mode === 'explore') {
+      const done = Object.values(this.parkTasks).filter(Boolean).length;
+      ctx.fillStyle = 'rgba(13, 18, 36, 0.86)';
+      ctx.fillRect(14, 14, 226, 26);
+      ctx.strokeStyle = done === 3 ? '#7dff9b' : '#ffd580';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(14, 14, 226, 26);
+      ctx.fillStyle = done === 3 ? '#7dff9b' : '#ffd580';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(done === 3 ? 'Парк · К лавочке под фонарём ♥' : `Парк · Моменты: ${done}/3`, 22, 27);
     }
 
     // Тёплое свечение гирлянды и плашка уюта в общежитии (Глава 4)
@@ -1381,5 +1481,37 @@ export class SceneManager {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('[A] Сыграть историю заново · или меню ГЛАВЫ', 180, 606);
+  }
+
+  renderParkSnowman(ctx, cx, baseY, styleId) {
+    // Тень на снегу
+    ctx.fillStyle = 'rgba(18, 28, 56, 0.35)';
+    ctx.fillRect(cx - 14, baseY - 2, 28, 5);
+    // Три снежных кома
+    ctx.fillStyle = '#dce8f8';
+    ctx.fillRect(cx - 12, baseY - 20, 24, 20);
+    ctx.fillRect(cx - 9, baseY - 34, 18, 16);
+    ctx.fillRect(cx - 7, baseY - 46, 14, 13);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(cx - 9, baseY - 18, 8, 8);
+    ctx.fillRect(cx - 7, baseY - 32, 6, 6);
+    ctx.fillRect(cx - 5, baseY - 44, 5, 5);
+    // Глазки и морковка
+    ctx.fillStyle = '#1d243b';
+    ctx.fillRect(cx - 3, baseY - 42, 2, 2);
+    ctx.fillRect(cx + 2, baseY - 42, 2, 2);
+    ctx.fillStyle = '#f57c2c';
+    ctx.fillRect(cx, baseY - 39, 5, 2);
+
+    if (styleId === 'ushanka') {
+      ctx.fillStyle = '#5c3c28';
+      ctx.fillRect(cx - 7, baseY - 51, 14, 5);
+      ctx.fillRect(cx - 9, baseY - 47, 3, 6);
+      ctx.fillRect(cx + 6, baseY - 47, 3, 6);
+    } else {
+      ctx.fillStyle = styleId === 'sonya_scarf' ? '#f5ebd6' : '#d1384f';
+      ctx.fillRect(cx - 7, baseY - 35, 14, 3);
+      ctx.fillRect(cx + 2, baseY - 32, 4, 8);
+    }
   }
 }
