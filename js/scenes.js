@@ -5,7 +5,7 @@ import {
   GiftMemoryMinigame,
   ConfessionChatMinigame,
   TidyRoomMinigame
-} from './minigames.js?v=12';
+} from './minigames.js?v=13';
 
 export class SceneManager {
   constructor(assets, audio, dialogue, scenesData) {
@@ -895,8 +895,20 @@ export class SceneManager {
       ctx.drawImage(bg, 0, 0, this.worldW, this.worldH);
     }
 
-    if (this.currentChapterId === 'ch4_dorm' && this.dormTasks.clothes) {
-      this.renderDormCleanedOverlay(ctx, bg);
+    if (this.currentChapterId === 'ch4_dorm' && this.dormTasks.clothes && this.dormCleanSparkleTimer > 0) {
+      const alpha = Math.min(1, this.dormCleanSparkleTimer / 0.8);
+      const t = 2.4 - this.dormCleanSparkleTimer;
+      ctx.fillStyle = `rgba(255, 224, 130, ${alpha})`;
+      ctx.font = 'bold 12px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const pts = [
+        [136, 424], [202, 434], [148, 486], [224, 480], [92, 496]
+      ];
+      pts.forEach(([px, py], i) => {
+        const dy = Math.sin(t * 5 + i * 1.3) * 4;
+        ctx.fillText('✦', px, py + dy);
+      });
     }
 
     // Иконки интерактивных точек (только в режиме explore)
@@ -1247,63 +1259,5 @@ export class SceneManager {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('[A] Сыграть историю заново · или меню ГЛАВЫ', 180, 606);
-  }
-
-  renderDormCleanedOverlay(ctx, bg) {
-    // 1. Чистый деревянный пол поверх разбросанных вещей (берём чистый фрагмент пола из того же BG)
-    if (bg) {
-      const sy = Math.round((516 / 640) * bg.height);
-      const sh = Math.round((30 / 640) * bg.height);
-      // Левая зона у корзины/обуви
-      ctx.drawImage(bg, Math.round((130 / 360) * bg.width), sy, Math.round((85 / 360) * bg.width), sh, 58, 480, 60, 34);
-      // Центральная зона перед кроватью (рюкзак, носки, тряпка)
-      ctx.drawImage(bg, Math.round((125 / 360) * bg.width), sy, Math.round((140 / 360) * bg.width), sh, 102, 468, 152, 38);
-      // Правая зона у стола (бутылки, пакет)
-      ctx.drawImage(bg, Math.round((150 / 360) * bg.width), sy, Math.round((70 / 360) * bg.width), sh, 198, 456, 62, 42);
-    }
-
-    // 2. Аккуратно заправленная кровать (x=112..224, y=408..466)
-    // Тень под кроватью
-    ctx.fillStyle = 'rgba(30, 16, 10, 0.35)';
-    ctx.fillRect(114, 464, 108, 6);
-    // Каркас кровати
-    ctx.fillStyle = '#6e3b1f';
-    ctx.fillRect(112, 454, 112, 12);
-    ctx.fillStyle = '#8a4c28';
-    ctx.fillRect(114, 456, 108, 4);
-    // Красное аккуратное покрывало
-    ctx.fillStyle = '#9e3a46';
-    ctx.fillRect(112, 422, 112, 34);
-    ctx.fillStyle = '#b84a58';
-    ctx.fillRect(116, 424, 104, 10);
-    ctx.fillStyle = '#84333c';
-    ctx.fillRect(112, 446, 112, 10);
-    // Аккуратная бежевая подушка
-    ctx.fillStyle = '#f2e5d0';
-    ctx.fillRect(120, 412, 38, 16);
-    ctx.fillStyle = '#d6c2a5';
-    ctx.fillRect(120, 424, 38, 4);
-    // Сложенный плед в ногах
-    ctx.fillStyle = '#d9b991';
-    ctx.fillRect(184, 426, 36, 26);
-    ctx.fillStyle = '#bfa078';
-    ctx.fillRect(184, 444, 36, 8);
-
-    // 3. Лёгкие искорки чистоты сразу после уборки
-    if (this.dormCleanSparkleTimer > 0) {
-      const alpha = Math.min(1, this.dormCleanSparkleTimer / 0.8);
-      const t = 2.4 - this.dormCleanSparkleTimer;
-      ctx.fillStyle = `rgba(255, 224, 130, ${alpha})`;
-      ctx.font = 'bold 12px monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      const pts = [
-        [136, 424], [202, 434], [148, 486], [224, 480], [92, 496]
-      ];
-      pts.forEach(([px, py], i) => {
-        const dy = Math.sin(t * 5 + i * 1.3) * 4;
-        ctx.fillText('✦', px, py + dy);
-      });
-    }
   }
 }
