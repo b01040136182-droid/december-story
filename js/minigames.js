@@ -1,17 +1,17 @@
-export class TelegramBotMinigame {
+﻿export class TelegramBotMinigame {
   constructor(assets, audio, data, onComplete, options = {}) {
     this.assets = assets;
     this.audio = audio;
     this.data = data;
     this.onComplete = onComplete;
 
-    // mode: 'boy_send' (анкеты + выбор сообщения + 24 часа) | 'girl_chat' (переписка за Соню)
+    // mode: 'boy_send' (Р°РЅРєРµС‚С‹ + РІС‹Р±РѕСЂ СЃРѕРѕР±С‰РµРЅРёСЏ + 24 С‡Р°СЃР°) | 'girl_chat' (РїРµСЂРµРїРёСЃРєР° Р·Р° РЎРѕРЅСЋ)
     this.mode = options.mode || 'boy_send';
     this.selectedMessage = options.initialMessage || data.firstMessages[0];
 
     this.phase = this.mode === 'girl_chat' ? 'chat' : 'profiles';
     this.profileIndex = 0;
-    this.btnIndex = 0; // 0 = Пропустить, 1 = Написать
+    this.btnIndex = 0; // 0 = РџСЂРѕРїСѓСЃС‚РёС‚СЊ, 1 = РќР°РїРёСЃР°С‚СЊ
     this.msgIndex = 0;
     this.timeSkipTimer = 0;
     this.chatIndex = 0;
@@ -65,14 +65,14 @@ export class TelegramBotMinigame {
         this.msgIndex = 0;
       } else {
         this.audio.playSfx('sfx_blip');
-        this.noticeText = 'Не-не, Соню точно нельзя пропускать! ❤';
+        this.noticeText = 'РќРµ-РЅРµ, РЎРѕРЅСЋ С‚РѕС‡РЅРѕ РЅРµР»СЊР·СЏ РїСЂРѕРїСѓСЃРєР°С‚СЊ! вќ¤';
         this.noticeTimer = 2.0;
         this.btnIndex = 1;
       }
     } else {
       if (this.btnIndex === 1) {
         this.audio.playSfx('sfx_blip');
-        this.noticeText = current.rejectHint || 'Хм, кажется, это не совсем то. Листаем дальше!';
+        this.noticeText = current.rejectHint || 'РҐРј, РєР°Р¶РµС‚СЃСЏ, СЌС‚Рѕ РЅРµ СЃРѕРІСЃРµРј С‚Рѕ. Р›РёСЃС‚Р°РµРј РґР°Р»СЊС€Рµ!';
         this.noticeTimer = 1.8;
       } else {
         this.audio.playSfx('sfx_blip');
@@ -177,7 +177,7 @@ export class TelegramBotMinigame {
     ctx.font = 'bold 11px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(`Анкета ${this.profileIndex + 1} из ${total}`, 180, 124);
+    ctx.fillText(`РђРЅРєРµС‚Р° ${this.profileIndex + 1} РёР· ${total}`, 180, 124);
 
     ctx.fillStyle = '#1b2b44';
     ctx.fillRect(38, 140, 284, 332);
@@ -222,8 +222,8 @@ export class TelegramBotMinigame {
     }
 
     const btns = [
-      { label: '👎 Пропустить', x: 42, w: 130 },
-      { label: '❤ Написать', x: 188, w: 130 }
+      { label: 'рџ‘Ћ РџСЂРѕРїСѓСЃС‚РёС‚СЊ', x: 42, w: 130 },
+      { label: 'вќ¤ РќР°РїРёСЃР°С‚СЊ', x: 188, w: 130 }
     ];
     btns.forEach((b, i) => {
       const sel = this.btnIndex === i;
@@ -253,10 +253,10 @@ export class TelegramBotMinigame {
     ctx.font = 'bold 12px monospace';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    ctx.fillText('Соня, 19 ❤', 100, 126);
+    ctx.fillText('РЎРѕРЅСЏ, 19 вќ¤', 100, 126);
     ctx.fillStyle = '#cfe2ff';
     ctx.font = '10px monospace';
-    ctx.fillText('Выбери первое сообщение:', 100, 146);
+    ctx.fillText('Р’С‹Р±РµСЂРё РїРµСЂРІРѕРµ СЃРѕРѕР±С‰РµРЅРёРµ:', 100, 146);
 
     const options = this.data.firstMessages;
     options.forEach((msg, i) => {
@@ -281,7 +281,7 @@ export class TelegramBotMinigame {
     ctx.fillStyle = '#ffd580';
     ctx.font = 'bold 11px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('[A] или тап — Отправить', 180, 520);
+    ctx.fillText('[A] РёР»Рё С‚Р°Рї вЂ” РћС‚РїСЂР°РІРёС‚СЊ', 180, 520);
   }
 
   renderTimeSkip(ctx) {
@@ -307,15 +307,15 @@ export class TelegramBotMinigame {
     ctx.font = 'bold 15px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('Прошло 24 часа…', 180, 336);
+    ctx.fillText('РџСЂРѕС€Р»Рѕ 24 С‡Р°СЃР°вЂ¦', 180, 336);
 
     ctx.fillStyle = '#cfe2ff';
     ctx.font = '11px monospace';
-    ctx.fillText('Тем временем у Сони дома…', 180, 362);
+    ctx.fillText('РўРµРј РІСЂРµРјРµРЅРµРј Сѓ РЎРѕРЅРё РґРѕРјР°вЂ¦', 180, 362);
   }
 
   renderChat(ctx) {
-    // Заголовок чата с Максимом (смотрим глазами Сони!)
+    // Р—Р°РіРѕР»РѕРІРѕРє С‡Р°С‚Р° СЃ РњР°РєСЃРёРјРѕРј (СЃРјРѕС‚СЂРёРј РіР»Р°Р·Р°РјРё РЎРѕРЅРё!)
     ctx.fillStyle = '#1b2b44';
     ctx.fillRect(26, 106, 308, 42);
     this.assets.drawPortrait(ctx, 'hero_smile', 36, 111, 32, false);
@@ -323,15 +323,15 @@ export class TelegramBotMinigame {
     ctx.font = 'bold 12px monospace';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText('Максим', 78, 121);
+    ctx.fillText('РњР°РєСЃРёРј', 78, 121);
     ctx.fillStyle = '#7dc4ff';
     ctx.font = '10px monospace';
-    ctx.fillText('в сети', 78, 136);
+    ctx.fillText('РІ СЃРµС‚Рё', 78, 136);
 
     const visible = this.chatHistory.slice(-5);
     let y = 160;
     for (const item of visible) {
-      // Глазами Сони: сообщения Сони справа, сообщения Максима слева!
+      // Р“Р»Р°Р·Р°РјРё РЎРѕРЅРё: СЃРѕРѕР±С‰РµРЅРёСЏ РЎРѕРЅРё СЃРїСЂР°РІР°, СЃРѕРѕР±С‰РµРЅРёСЏ РњР°РєСЃРёРјР° СЃР»РµРІР°!
       const isGirl = item.from === 'gf';
       ctx.font = '11px monospace';
       const lines = this.wrapText(ctx, item.text, 210);
@@ -365,7 +365,7 @@ export class TelegramBotMinigame {
     ctx.font = 'bold 11px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const hint = this.chatIndex < this.data.chatReplies.length ? '[A] или тап — Ответить' : '[A] Пора собираться на встречу! ♥';
+    const hint = this.chatIndex < this.data.chatReplies.length ? '[A] РёР»Рё С‚Р°Рї вЂ” РћС‚РІРµС‚РёС‚СЊ' : '[A] РџРѕСЂР° СЃРѕР±РёСЂР°С‚СЊСЃСЏ РЅР° РІСЃС‚СЂРµС‡Сѓ! в™Ґ';
     ctx.fillText(hint, 180, 545);
   }
 
@@ -400,11 +400,11 @@ export class CatchMomentMinigame {
     this.pos = 0.12;
     this.dir = 1;
     this.speed = 0.85;
-    this.feedback = 'Поймай момент — нажми [A] в центре!';
+    this.feedback = 'РџРѕР№РјР°Р№ РјРѕРјРµРЅС‚ вЂ” РЅР°Р¶РјРё [A] РІ С†РµРЅС‚СЂРµ!';
     this.missReplies = [
-      'Ой, чуть поспешил… Ещё разок!',
-      'Снежинка на нос упала! Пробуем снова.',
-      'Почти! Сердце бьётся быстрее…'
+      'РћР№, С‡СѓС‚СЊ РїРѕСЃРїРµС€РёР»вЂ¦ Р•С‰С‘ СЂР°Р·РѕРє!',
+      'РЎРЅРµР¶РёРЅРєР° РЅР° РЅРѕСЃ СѓРїР°Р»Р°! РџСЂРѕР±СѓРµРј СЃРЅРѕРІР°.',
+      'РџРѕС‡С‚Рё! РЎРµСЂРґС†Рµ Р±СЊС‘С‚СЃСЏ Р±С‹СЃС‚СЂРµРµвЂ¦'
     ];
     this.missIdx = 0;
   }
@@ -417,7 +417,7 @@ export class CatchMomentMinigame {
     if (this.pos >= 0.37 && this.pos <= 0.63) {
       this.hits++;
       this.audio.playSfx('sfx_heart');
-      this.feedback = `Есть! (${this.hits}/${this.targetHits})`;
+      this.feedback = `Р•СЃС‚СЊ! (${this.hits}/${this.targetHits})`;
       if (this.onHit) this.onHit(this.hits);
       if (this.hits >= this.targetHits) {
         this.onComplete();
@@ -456,18 +456,18 @@ export class CatchMomentMinigame {
     ctx.lineWidth = 2;
     ctx.strokeRect(boxX, boxY, boxW, boxH);
 
-    // Счётчик сердечек
+    // РЎС‡С‘С‚С‡РёРє СЃРµСЂРґРµС‡РµРє
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = 'bold 12px monospace';
     ctx.fillStyle = '#ff9eb5';
     let hearts = '';
     for (let i = 0; i < this.targetHits; i++) {
-      hearts += i < this.hits ? '♥ ' : '♡ ';
+      hearts += i < this.hits ? 'в™Ґ ' : 'в™Ў ';
     }
-    ctx.fillText(`Поймать момент: ${hearts.trim()}`, 180, boxY + 22);
+    ctx.fillText(`РџРѕР№РјР°С‚СЊ РјРѕРјРµРЅС‚: ${hearts.trim()}`, 180, boxY + 22);
 
-    // Горизонтальная полоса
+    // Р“РѕСЂРёР·РѕРЅС‚Р°Р»СЊРЅР°СЏ РїРѕР»РѕСЃР°
     const barX = 42;
     const barY = boxY + 46;
     const barW = 276;
@@ -479,7 +479,7 @@ export class CatchMomentMinigame {
     ctx.lineWidth = 1.5;
     ctx.strokeRect(barX, barY, barW, barH);
 
-    // Подсвеченная зона в центре (0.37..0.63)
+    // РџРѕРґСЃРІРµС‡РµРЅРЅР°СЏ Р·РѕРЅР° РІ С†РµРЅС‚СЂРµ (0.37..0.63)
     const zoneX = barX + barW * 0.37;
     const zoneW = barW * 0.26;
     ctx.fillStyle = 'rgba(255, 123, 156, 0.35)';
@@ -487,11 +487,11 @@ export class CatchMomentMinigame {
     ctx.strokeStyle = '#ffd580';
     ctx.strokeRect(zoneX, barY + 1, zoneW, barH - 2);
 
-    // Движущееся пиксельное сердечко из UI_Interactions.png
+    // Р”РІРёР¶СѓС‰РµРµСЃСЏ РїРёРєСЃРµР»СЊРЅРѕРµ СЃРµСЂРґРµС‡РєРѕ РёР· UI_Interactions.png
     const hx = barX + this.pos * barW;
     this.assets.drawIcon(ctx, 0, 0, hx - 14, barY - 3, 28, 28);
 
-    // Подсказка
+    // РџРѕРґСЃРєР°Р·РєР°
     ctx.fillStyle = '#f4f1ea';
     ctx.font = '11px monospace';
     ctx.fillText(this.feedback, 180, boxY + 90);
@@ -506,15 +506,15 @@ export class CocoaMinigame {
     this.onComplete = onComplete;
 
     this.flavors = [
-      { id: 'classic', title: 'Классический какао', desc: 'Тёплый, густой, как в детстве', color: '#7a4526', mugColor: '#b8324f', mugShade: '#871f37', iconKey: null },
-      { id: 'caramel', title: 'С солёной карамелью', desc: 'Нежный и сладкий зимний вкус', color: '#a8642d', mugColor: '#e6d3b3', mugShade: '#bfa682', iconKey: 'cocoa_caramel' },
-      { id: 'cinnamon', title: 'С корицей и ванилью', desc: 'Пряный аромат новогодней ярмарки', color: '#8c4b32', mugColor: '#256147', mugShade: '#17402e', iconKey: 'cocoa_cinnamon' }
+      { id: 'classic', title: 'РљР»Р°СЃСЃРёС‡РµСЃРєРёР№ РєР°РєР°Рѕ', desc: 'РўС‘РїР»С‹Р№, РіСѓСЃС‚РѕР№, РєР°Рє РІ РґРµС‚СЃС‚РІРµ', color: '#7a4526', mugColor: '#b8324f', mugShade: '#871f37', iconKey: null },
+      { id: 'caramel', title: 'РЎ СЃРѕР»С‘РЅРѕР№ РєР°СЂР°РјРµР»СЊСЋ', desc: 'РќРµР¶РЅС‹Р№ Рё СЃР»Р°РґРєРёР№ Р·РёРјРЅРёР№ РІРєСѓСЃ', color: '#a8642d', mugColor: '#e6d3b3', mugShade: '#bfa682', iconKey: 'cocoa_caramel' },
+      { id: 'cinnamon', title: 'РЎ РєРѕСЂРёС†РµР№ Рё РІР°РЅРёР»СЊСЋ', desc: 'РџСЂСЏРЅС‹Р№ Р°СЂРѕРјР°С‚ РЅРѕРІРѕРіРѕРґРЅРµР№ СЏСЂРјР°СЂРєРё', color: '#8c4b32', mugColor: '#256147', mugShade: '#17402e', iconKey: 'cocoa_cinnamon' }
     ];
     this.flavorIndex = 0;
     this.phase = 'flavor'; // 'flavor' | 'marshmallow' | 'done'
     this.chosenFlavor = this.flavors[0];
 
-    // Мини-игра ловли маршмеллоу в кружку
+    // РњРёРЅРё-РёРіСЂР° Р»РѕРІР»Рё РјР°СЂС€РјРµР»Р»РѕСѓ РІ РєСЂСѓР¶РєСѓ
     this.mugX = 180;
     this.mugY = 420;
     this.mugW = 78;
@@ -528,7 +528,7 @@ export class CocoaMinigame {
     this.dropping = false;
     this.dropVy = 0;
 
-    this.feedback = 'Нажми [A] или тапни — брось маршмеллоу!';
+    this.feedback = 'РќР°Р¶РјРё [A] РёР»Рё С‚Р°РїРЅРё вЂ” Р±СЂРѕСЃСЊ РјР°СЂС€РјРµР»Р»РѕСѓ!';
     this.particles = [];
     this.hearts = [];
     this.doneTimer = 0;
@@ -629,7 +629,7 @@ export class CocoaMinigame {
         this.dropVy += 680 * dt;
         this.marshY += this.dropVy * dt;
 
-        // Проверка попадания в кружку
+        // РџСЂРѕРІРµСЂРєР° РїРѕРїР°РґР°РЅРёСЏ РІ РєСЂСѓР¶РєСѓ
         if (this.marshY >= this.mugY - 10 && this.marshY <= this.mugY + 22) {
           if (Math.abs(this.marshX - this.mugX) <= this.mugW / 2 - 4) {
             this.caught++;
@@ -640,9 +640,9 @@ export class CocoaMinigame {
             if (this.caught >= this.targetCaught) {
               this.phase = 'done';
               this.doneTimer = 0;
-              this.feedback = 'Идеальный горячий шоколад готов! ♥';
+              this.feedback = 'РРґРµР°Р»СЊРЅС‹Р№ РіРѕСЂСЏС‡РёР№ С€РѕРєРѕР»Р°Рґ РіРѕС‚РѕРІ! в™Ґ';
             } else {
-              this.feedback = `Бульк! Отлично (${this.caught}/${this.targetCaught})`;
+              this.feedback = `Р‘СѓР»СЊРє! РћС‚Р»РёС‡РЅРѕ (${this.caught}/${this.targetCaught})`;
             }
             return;
           }
@@ -652,7 +652,7 @@ export class CocoaMinigame {
           this.dropping = false;
           this.marshY = 224;
           this.audio.playSfx('sfx_blip');
-          this.feedback = 'Ой, мимо! Пробуем ещё разок :)';
+          this.feedback = 'РћР№, РјРёРјРѕ! РџСЂРѕР±СѓРµРј РµС‰С‘ СЂР°Р·РѕРє :)';
         }
       }
       return;
@@ -667,13 +667,13 @@ export class CocoaMinigame {
   }
 
   drawClassicCocoaIcon(ctx, x, y, size) {
-    // Тёплый деревянный и боке-фон в точности в стиле остальных иконок
+    // РўС‘РїР»С‹Р№ РґРµСЂРµРІСЏРЅРЅС‹Р№ Рё Р±РѕРєРµ-С„РѕРЅ РІ С‚РѕС‡РЅРѕСЃС‚Рё РІ СЃС‚РёР»Рµ РѕСЃС‚Р°Р»СЊРЅС‹С… РёРєРѕРЅРѕРє
     ctx.fillStyle = '#2d1c16';
     ctx.fillRect(x, y, size, size);
     ctx.fillStyle = '#4a2b1d';
     ctx.fillRect(x, y + Math.round(size * 0.65), size, Math.round(size * 0.35));
 
-    // Огоньки боке
+    // РћРіРѕРЅСЊРєРё Р±РѕРєРµ
     const lights = [
       [0.2, 0.22], [0.46, 0.14], [0.78, 0.2], [0.85, 0.42]
     ];
@@ -684,12 +684,12 @@ export class CocoaMinigame {
       ctx.fillRect(x + Math.round(lx * size) - 1, y + Math.round(ly * size) - 1, 3, 3);
     });
 
-    // Пар
+    // РџР°СЂ
     ctx.fillStyle = 'rgba(255, 245, 235, 0.55)';
     ctx.fillRect(x + Math.round(size * 0.42), y + Math.round(size * 0.14), 3, 8);
     ctx.fillRect(x + Math.round(size * 0.56), y + Math.round(size * 0.18), 3, 7);
 
-    // Красная кружка
+    // РљСЂР°СЃРЅР°СЏ РєСЂСѓР¶РєР°
     const mx = x + Math.round(size * 0.22);
     const my = y + Math.round(size * 0.40);
     const mw = Math.round(size * 0.48);
@@ -700,16 +700,16 @@ export class CocoaMinigame {
     ctx.fillRect(mx + Math.round(mw * 0.68), my, Math.round(mw * 0.32), mh);
     ctx.fillStyle = '#de5b76';
     ctx.fillRect(mx + 3, my + 4, 4, mh - 8);
-    // Ручка
+    // Р СѓС‡РєР°
     ctx.strokeStyle = '#b8324f';
     ctx.lineWidth = 3;
     ctx.strokeRect(mx + mw, my + 5, 7, mh - 12);
-    // Ободок и какао
+    // РћР±РѕРґРѕРє Рё РєР°РєР°Рѕ
     ctx.fillStyle = '#f5ebd9';
     ctx.fillRect(mx - 1, my - 2, mw + 2, 4);
     ctx.fillStyle = '#5c2e14';
     ctx.fillRect(mx + 2, my + 2, mw - 4, 5);
-    // Маршмеллоу сверху
+    // РњР°СЂС€РјРµР»Р»РѕСѓ СЃРІРµСЂС…Сѓ
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(mx + 5, my - 5, 7, 6);
     ctx.fillRect(mx + 14, my - 6, 7, 7);
@@ -721,19 +721,19 @@ export class CocoaMinigame {
   drawPixelMarshmallow(ctx, cx, cy, w = 22, h = 16) {
     const x = Math.round(cx - w / 2);
     const y = Math.round(cy - h / 2);
-    // Мягкая обводка
+    // РњСЏРіРєР°СЏ РѕР±РІРѕРґРєР°
     ctx.fillStyle = '#3b2436';
     ctx.fillRect(x + 2, y - 1, w - 4, 1);
     ctx.fillRect(x + 2, y + h, w - 4, 1);
     ctx.fillRect(x - 1, y + 2, 1, h - 4);
     ctx.fillRect(x + w, y + 2, 1, h - 4);
-    // Основа
+    // РћСЃРЅРѕРІР°
     ctx.fillStyle = '#fff9fb';
     ctx.fillRect(x, y, w, h);
-    // Верхний блик
+    // Р’РµСЂС…РЅРёР№ Р±Р»РёРє
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(x + 3, y + 2, w - 6, 4);
-    // Нижняя розовато-кремовая тень
+    // РќРёР¶РЅСЏСЏ СЂРѕР·РѕРІР°С‚Рѕ-РєСЂРµРјРѕРІР°СЏ С‚РµРЅСЊ
     ctx.fillStyle = '#f5d0dc';
     ctx.fillRect(x + 1, y + h - 4, w - 2, 4);
     ctx.fillStyle = '#e3b1c3';
@@ -741,7 +741,7 @@ export class CocoaMinigame {
   }
 
   drawKioskBackdrop(ctx, bx, by, bw, bh) {
-    // Уютный тёмно-синий + янтарный фон вечернего киоска
+    // РЈСЋС‚РЅС‹Р№ С‚С‘РјРЅРѕ-СЃРёРЅРёР№ + СЏРЅС‚Р°СЂРЅС‹Р№ С„РѕРЅ РІРµС‡РµСЂРЅРµРіРѕ РєРёРѕСЃРєР°
     const grad = ctx.createLinearGradient(0, by, 0, by + bh);
     grad.addColorStop(0, '#121933');
     grad.addColorStop(0.58, '#262038');
@@ -749,7 +749,7 @@ export class CocoaMinigame {
     ctx.fillStyle = grad;
     ctx.fillRect(bx, by, bw, bh);
 
-    // Огоньки боке на фоне
+    // РћРіРѕРЅСЊРєРё Р±РѕРєРµ РЅР° С„РѕРЅРµ
     const bokeh = [
       [34, 48, 9, 0.16], [92, 72, 12, 0.14], [210, 56, 10, 0.16],
       [252, 88, 8, 0.18], [58, 146, 11, 0.12], [234, 158, 12, 0.13]
@@ -761,7 +761,7 @@ export class CocoaMinigame {
       ctx.fillRect(bx + ox - 3, by + oy - 3, 6, 6);
     });
 
-    // Еловая гирлянда сверху с лампочками
+    // Р•Р»РѕРІР°СЏ РіРёСЂР»СЏРЅРґР° СЃРІРµСЂС…Сѓ СЃ Р»Р°РјРїРѕС‡РєР°РјРё
     ctx.fillStyle = '#1b4730';
     ctx.fillRect(bx, by, bw, 12);
     ctx.fillStyle = '#256142';
@@ -774,7 +774,7 @@ export class CocoaMinigame {
       ctx.fillRect(lx, by + 12, 5, 5);
     }
 
-    // Деревянный прилавок снизу
+    // Р”РµСЂРµРІСЏРЅРЅС‹Р№ РїСЂРёР»Р°РІРѕРє СЃРЅРёР·Сѓ
     const counterY = by + bh - 38;
     ctx.fillStyle = '#6b3e24';
     ctx.fillRect(bx, counterY, bw, 38);
@@ -790,11 +790,11 @@ export class CocoaMinigame {
     const mh = 46;
     const fl = this.chosenFlavor;
 
-    // Тень на деревянной стойке
+    // РўРµРЅСЊ РЅР° РґРµСЂРµРІСЏРЅРЅРѕР№ СЃС‚РѕР№РєРµ
     ctx.fillStyle = 'rgba(20, 10, 8, 0.45)';
     ctx.fillRect(mx + 4, my + mh - 2, mw + 6, 6);
 
-    // Изогнутая ручка
+    // РР·РѕРіРЅСѓС‚Р°СЏ СЂСѓС‡РєР°
     ctx.fillStyle = fl.mugShade;
     ctx.fillRect(mx + mw, my + 11, 13, 24);
     ctx.fillStyle = fl.mugColor;
@@ -802,18 +802,18 @@ export class CocoaMinigame {
     ctx.fillStyle = '#3b261d';
     ctx.fillRect(mx + mw + 2, my + 17, 5, 10);
 
-    // Основное тело кружки
+    // РћСЃРЅРѕРІРЅРѕРµ С‚РµР»Рѕ РєСЂСѓР¶РєРё
     ctx.fillStyle = fl.mugColor;
     ctx.fillRect(mx, my + 2, mw, mh - 4);
     ctx.fillRect(mx + 3, my + mh - 2, mw - 6, 2);
 
-    // Тень справа и блик слева
+    // РўРµРЅСЊ СЃРїСЂР°РІР° Рё Р±Р»РёРє СЃР»РµРІР°
     ctx.fillStyle = fl.mugShade;
     ctx.fillRect(mx + mw - 14, my + 2, 14, mh - 4);
     ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
     ctx.fillRect(mx + 6, my + 12, 5, mh - 20);
 
-    // Слой какао + пенка на ободке
+    // РЎР»РѕР№ РєР°РєР°Рѕ + РїРµРЅРєР° РЅР° РѕР±РѕРґРєРµ
     ctx.fillStyle = aligned ? '#ffd580' : '#f5ebd9';
     ctx.fillRect(mx - 1, my, mw + 2, 4);
     ctx.fillStyle = fl.color;
@@ -821,19 +821,19 @@ export class CocoaMinigame {
     ctx.fillStyle = 'rgba(255, 245, 232, 0.45)';
     ctx.fillRect(mx + 10, my + 6, 18, 2);
 
-    // Маленькое сердечко на кружке
+    // РњР°Р»РµРЅСЊРєРѕРµ СЃРµСЂРґРµС‡РєРѕ РЅР° РєСЂСѓР¶РєРµ
     ctx.fillStyle = '#ffd580';
     ctx.fillRect(mx + Math.round(mw / 2) - 4, my + 23, 3, 3);
     ctx.fillRect(mx + Math.round(mw / 2) + 1, my + 23, 3, 3);
     ctx.fillRect(mx + Math.round(mw / 2) - 3, my + 26, 6, 3);
     ctx.fillRect(mx + Math.round(mw / 2) - 1, my + 29, 2, 2);
 
-    // Пойманные маршмеллоу в кружке
+    // РџРѕР№РјР°РЅРЅС‹Рµ РјР°СЂС€РјРµР»Р»РѕСѓ РІ РєСЂСѓР¶РєРµ
     for (let i = 0; i < this.caught; i++) {
       this.drawPixelMarshmallow(ctx, mx + 17 + i * 21, my + 2, 16, 11);
     }
 
-    // Лёгкий поднимающийся пар
+    // Р›С‘РіРєРёР№ РїРѕРґРЅРёРјР°СЋС‰РёР№СЃСЏ РїР°СЂ
     for (let s = 0; s < 3; s++) {
       const phase = (this.animTime * 1.4 + s * 0.35) % 1;
       const sx = mx + 16 + s * 22 + Math.sin(this.animTime * 3 + s) * 3;
@@ -848,7 +848,7 @@ export class CocoaMinigame {
     ctx.fillStyle = 'rgba(11, 16, 33, 0.88)';
     ctx.fillRect(0, 0, 360, 640);
 
-    // Внешняя праздничная панель
+    // Р’РЅРµС€РЅСЏСЏ РїСЂР°Р·РґРЅРёС‡РЅР°СЏ РїР°РЅРµР»СЊ
     ctx.fillStyle = '#151d36';
     ctx.fillRect(18, 84, 324, 472);
     ctx.strokeStyle = '#ffd580';
@@ -858,19 +858,19 @@ export class CocoaMinigame {
     ctx.lineWidth = 1;
     ctx.strokeRect(23, 89, 314, 462);
 
-    // Шапка с иконкой кружки вместо эмодзи
+    // РЁР°РїРєР° СЃ РёРєРѕРЅРєРѕР№ РєСЂСѓР¶РєРё РІРјРµСЃС‚Рѕ СЌРјРѕРґР·Рё
     this.drawClassicCocoaIcon(ctx, 36, 102, 24);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#ffd580';
     ctx.font = 'bold 13px monospace';
-    ctx.fillText('Горячий шоколад для Сони', 68, 114);
+    ctx.fillText('Р“РѕСЂСЏС‡РёР№ С€РѕРєРѕР»Р°Рґ РґР»СЏ РЎРѕРЅРё', 68, 114);
 
     if (this.phase === 'flavor') {
       ctx.textAlign = 'center';
       ctx.fillStyle = '#cfe2ff';
       ctx.font = '11px monospace';
-      ctx.fillText('Выбери вкус напитка:', 180, 152);
+      ctx.fillText('Р’С‹Р±РµСЂРё РІРєСѓСЃ РЅР°РїРёС‚РєР°:', 180, 152);
 
       this.flavors.forEach((fl, i) => {
         const y = 196 + i * 98;
@@ -881,7 +881,7 @@ export class CocoaMinigame {
         ctx.lineWidth = sel ? 2.5 : 1.5;
         ctx.strokeRect(32, y, 296, 82);
 
-        // Рамка иконки 56x56
+        // Р Р°РјРєР° РёРєРѕРЅРєРё 56x56
         const ix = 44;
         const iy = y + 13;
         const isize = 56;
@@ -898,7 +898,7 @@ export class CocoaMinigame {
         ctx.textAlign = 'left';
         ctx.fillStyle = sel ? '#ffd580' : '#f4e3b8';
         ctx.font = 'bold 12px monospace';
-        ctx.fillText(`${sel ? '▶ ' : ''}${fl.title}`, 112, y + 30);
+        ctx.fillText(`${sel ? 'в–¶ ' : ''}${fl.title}`, 112, y + 30);
 
         ctx.fillStyle = '#dce6f7';
         ctx.font = '10px monospace';
@@ -908,21 +908,21 @@ export class CocoaMinigame {
       ctx.textAlign = 'center';
       ctx.fillStyle = '#ffd580';
       ctx.font = 'bold 11px monospace';
-      ctx.fillText('[A] или тап — Выбрать', 180, 522);
+      ctx.fillText('[A] РёР»Рё С‚Р°Рї вЂ” Р’С‹Р±СЂР°С‚СЊ', 180, 522);
       return;
     }
 
-    // Фаза ловли маршмеллоу
+    // Р¤Р°Р·Р° Р»РѕРІР»Рё РјР°СЂС€РјРµР»Р»РѕСѓ
     ctx.textAlign = 'center';
     ctx.fillStyle = '#cfe2ff';
     ctx.font = '11px monospace';
-    ctx.fillText(`Вкус: ${this.chosenFlavor.title}`, 180, 144);
+    ctx.fillText(`Р’РєСѓСЃ: ${this.chosenFlavor.title}`, 180, 144);
 
-    // Прогресс-иконки маршмеллоу вместо ○ ○ ○
+    // РџСЂРѕРіСЂРµСЃСЃ-РёРєРѕРЅРєРё РјР°СЂС€РјРµР»Р»РѕСѓ РІРјРµСЃС‚Рѕ в—‹ в—‹ в—‹
     ctx.fillStyle = '#ff9eb5';
     ctx.font = 'bold 11px monospace';
     ctx.textAlign = 'right';
-    ctx.fillText('Маршмеллоу:', 170, 172);
+    ctx.fillText('РњР°СЂС€РјРµР»Р»РѕСѓ:', 170, 172);
     for (let i = 0; i < this.targetCaught; i++) {
       const mx = 188 + i * 24;
       if (i < this.caught) {
@@ -934,7 +934,7 @@ export class CocoaMinigame {
       }
     }
 
-    // Уютный фон киоска
+    // РЈСЋС‚РЅС‹Р№ С„РѕРЅ РєРёРѕСЃРєР°
     const bx = 38;
     const by = 194;
     const bw = 284;
@@ -944,7 +944,7 @@ export class CocoaMinigame {
     ctx.lineWidth = 2;
     ctx.strokeRect(bx, by, bw, bh);
 
-    // Тонкая пунктирная линия сброса прямо под маршмеллоу
+    // РўРѕРЅРєР°СЏ РїСѓРЅРєС‚РёСЂРЅР°СЏ Р»РёРЅРёСЏ СЃР±СЂРѕСЃР° РїСЂСЏРјРѕ РїРѕРґ РјР°СЂС€РјРµР»Р»РѕСѓ
     const aligned = Math.abs(this.marshX - this.mugX) <= this.mugW / 2 - 4;
     if (this.phase === 'marshmallow') {
       ctx.fillStyle = aligned ? 'rgba(255, 213, 128, 0.55)' : 'rgba(255, 236, 200, 0.22)';
@@ -953,16 +953,16 @@ export class CocoaMinigame {
       }
     }
 
-    // Детальная кружка на прилавке
+    // Р”РµС‚Р°Р»СЊРЅР°СЏ РєСЂСѓР¶РєР° РЅР° РїСЂРёР»Р°РІРєРµ
     this.drawPixelMug(ctx, this.mugX, this.mugY, this.mugW, aligned);
 
-    // Движущийся/падающий маршмеллоу
+    // Р”РІРёР¶СѓС‰РёР№СЃСЏ/РїР°РґР°СЋС‰РёР№ РјР°СЂС€РјРµР»Р»РѕСѓ
     if (this.phase === 'marshmallow') {
       const bob = this.dropping ? 0 : Math.sin(this.animTime * 5) * 2;
       this.drawPixelMarshmallow(ctx, this.marshX, this.marshY + bob, 22, 16);
     }
 
-    // Частицы и всплывающие сердечки
+    // Р§Р°СЃС‚РёС†С‹ Рё РІСЃРїР»С‹РІР°СЋС‰РёРµ СЃРµСЂРґРµС‡РєРё
     for (const p of this.particles) {
       ctx.fillStyle = p.color;
       ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
@@ -986,9 +986,9 @@ export class GiftMemoryMinigame {
     this.onComplete = onComplete;
 
     const types = [
-      { id: 'snowglobe', label: 'Шар', color: '#7dc4ff', icon: '❄' },
-      { id: 'mittens', label: 'Варежки', color: '#ff7b9c', icon: '🧤' },
-      { id: 'ornament', label: 'Игрушка', color: '#ffd580', icon: '★' }
+      { id: 'snowglobe', label: 'РЁР°СЂ', color: '#7dc4ff', icon: 'вќ„' },
+      { id: 'mittens', label: 'Р’Р°СЂРµР¶РєРё', color: '#ff7b9c', icon: 'рџ§¤' },
+      { id: 'ornament', label: 'РРіСЂСѓС€РєР°', color: '#ffd580', icon: 'в…' }
     ];
     const deck = [...types, ...types].map((t, idx) => ({ ...t, uid: idx, flipped: false, matched: false }));
     for (let i = deck.length - 1; i > 0; i--) {
@@ -1002,7 +1002,7 @@ export class GiftMemoryMinigame {
     this.matchedPairs = 0;
     this.done = false;
     this.doneTimer = 0;
-    this.feedback = 'Найди 3 пары сувениров для Сони!';
+    this.feedback = 'РќР°Р№РґРё 3 РїР°СЂС‹ СЃСѓРІРµРЅРёСЂРѕРІ РґР»СЏ РЎРѕРЅРё!';
   }
 
   getCardRect(i) {
@@ -1053,13 +1053,13 @@ export class GiftMemoryMinigame {
         if (this.matchedPairs >= 3) {
           this.done = true;
           this.doneTimer = 0;
-          this.feedback = 'Вы выиграли снежный шар для Сони! ♥';
+          this.feedback = 'Р’С‹ РІС‹РёРіСЂР°Р»Рё СЃРЅРµР¶РЅС‹Р№ С€Р°СЂ РґР»СЏ РЎРѕРЅРё! в™Ґ';
         } else {
-          this.feedback = `Пара найдена! (${this.matchedPairs}/3)`;
+          this.feedback = `РџР°СЂР° РЅР°Р№РґРµРЅР°! (${this.matchedPairs}/3)`;
         }
       } else {
         this.lockTimer = 0.75;
-        this.feedback = 'Не совпало — запоминаем и пробуем ещё!';
+        this.feedback = 'РќРµ СЃРѕРІРїР°Р»Рѕ вЂ” Р·Р°РїРѕРјРёРЅР°РµРј Рё РїСЂРѕР±СѓРµРј РµС‰С‘!';
       }
     }
   }
@@ -1113,11 +1113,11 @@ export class GiftMemoryMinigame {
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#ffd580';
     ctx.font = 'bold 14px monospace';
-    ctx.fillText('🎁 Лавка сувениров · Память', 180, 128);
+    ctx.fillText('рџЋЃ Р›Р°РІРєР° СЃСѓРІРµРЅРёСЂРѕРІ В· РџР°РјСЏС‚СЊ', 180, 128);
 
     ctx.fillStyle = '#cfe2ff';
     ctx.font = '11px monospace';
-    ctx.fillText(`Найдено пар: ${this.matchedPairs} / 3`, 180, 158);
+    ctx.fillText(`РќР°Р№РґРµРЅРѕ РїР°СЂ: ${this.matchedPairs} / 3`, 180, 158);
 
     this.cards.forEach((card, i) => {
       const r = this.getCardRect(i);
@@ -1160,7 +1160,7 @@ export class ConfessionChatMinigame {
     this.onComplete = onComplete;
 
     this.mode = options.mode || 'boy_confess'; // 'boy_confess' | 'girl_react'
-    this.courageStep = 0; // 0 = проверить, 1 = отправить, 2 = отправлено
+    this.courageStep = 0; // 0 = РїСЂРѕРІРµСЂРёС‚СЊ, 1 = РѕС‚РїСЂР°РІРёС‚СЊ, 2 = РѕС‚РїСЂР°РІР»РµРЅРѕ
     this.transitionTimer = 0;
 
     this.girlPhase = 'typing'; // 'typing' | 'pick_reply' | 'sent'
@@ -1312,7 +1312,7 @@ export class ConfessionChatMinigame {
   }
 
   renderBoyConfess(ctx) {
-    this.renderHeader(ctx, 'gf_smile', 'Соня ❤', 'в сети');
+    this.renderHeader(ctx, 'gf_smile', 'РЎРѕРЅСЏ вќ¤', 'РІ СЃРµС‚Рё');
 
     let y = 162;
     for (const item of this.data.history) {
@@ -1332,7 +1332,7 @@ export class ConfessionChatMinigame {
       ctx.font = 'bold 10px monospace';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
-      ctx.fillText(this.courageStep === 0 ? 'Черновик сообщения:' : 'Сердце колотится… отправляем?', 46, 366);
+      ctx.fillText(this.courageStep === 0 ? 'Р§РµСЂРЅРѕРІРёРє СЃРѕРѕР±С‰РµРЅРёСЏ:' : 'РЎРµСЂРґС†Рµ РєРѕР»РѕС‚РёС‚СЃСЏвЂ¦ РѕС‚РїСЂР°РІР»СЏРµРј?', 46, 366);
 
       ctx.fillStyle = '#ffffff';
       ctx.font = 'bold 11px monospace';
@@ -1350,7 +1350,7 @@ export class ConfessionChatMinigame {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(
-        this.courageStep === 0 ? '[A] Набраться смелости' : '[A] Отправить Соне! ♥',
+        this.courageStep === 0 ? '[A] РќР°Р±СЂР°С‚СЊСЃСЏ СЃРјРµР»РѕСЃС‚Рё' : '[A] РћС‚РїСЂР°РІРёС‚СЊ РЎРѕРЅРµ! в™Ґ',
         180,
         535
       );
@@ -1367,13 +1367,13 @@ export class ConfessionChatMinigame {
       ctx.font = 'bold 11px monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('Доставлено! Тем временем у Сони…', 180, 530);
+      ctx.fillText('Р”РѕСЃС‚Р°РІР»РµРЅРѕ! РўРµРј РІСЂРµРјРµРЅРµРј Сѓ РЎРѕРЅРёвЂ¦', 180, 530);
     }
   }
 
   renderGirlReact(ctx) {
-    const status = this.girlPhase === 'typing' ? 'печатает…' : 'в сети';
-    this.renderHeader(ctx, 'hero_blush', 'Максим', status);
+    const status = this.girlPhase === 'typing' ? 'РїРµС‡Р°С‚Р°РµС‚вЂ¦' : 'РІ СЃРµС‚Рё';
+    this.renderHeader(ctx, 'hero_blush', 'РњР°РєСЃРёРј', status);
 
     let y = 162;
     y += this.drawBubble(ctx, 36, y, 228, this.data.confessionText, false) + 12;
@@ -1384,7 +1384,7 @@ export class ConfessionChatMinigame {
       ctx.font = 'bold 12px monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(`Соня печатает${dots}`, 180, 340);
+      ctx.fillText(`РЎРѕРЅСЏ РїРµС‡Р°С‚Р°РµС‚${dots}`, 180, 340);
       return;
     }
 
@@ -1393,7 +1393,7 @@ export class ConfessionChatMinigame {
       ctx.font = 'bold 11px monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('Выбери ответ для Максима:', 180, 284);
+      ctx.fillText('Р’С‹Р±РµСЂРё РѕС‚РІРµС‚ РґР»СЏ РњР°РєСЃРёРјР°:', 180, 284);
 
       this.data.girlReplies.forEach((reply, i) => {
         const ry = 304 + i * 70;
@@ -1415,11 +1415,11 @@ export class ConfessionChatMinigame {
       ctx.fillStyle = '#ffd580';
       ctx.font = 'bold 11px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('[A] или тап — Отправить ответ', 180, 536);
+      ctx.fillText('[A] РёР»Рё С‚Р°Рї вЂ” РћС‚РїСЂР°РІРёС‚СЊ РѕС‚РІРµС‚', 180, 536);
       return;
     }
 
-    // Фаза sent
+    // Р¤Р°Р·Р° sent
     y += this.drawBubble(ctx, 96, y, 228, this.chosenReply, true) + 12;
     this.drawBubble(ctx, 36, y, 228, this.data.boyFinalReply, false);
 
@@ -1432,7 +1432,7 @@ export class ConfessionChatMinigame {
     ctx.font = 'bold 11px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('[A] Теперь мы официально пара ♥', 180, 542);
+    ctx.fillText('[A] РўРµРїРµСЂСЊ РјС‹ РѕС„РёС†РёР°Р»СЊРЅРѕ РїР°СЂР° в™Ґ', 180, 542);
   }
 
   wrapText(ctx, text, maxWidth) {
@@ -1450,5 +1450,282 @@ export class ConfessionChatMinigame {
     }
     if (line) lines.push(line);
     return lines;
+  }
+}
+
+
+export class TidyRoomMinigame {
+  constructor(assets, audio, onComplete) {
+    this.assets = assets;
+    this.audio = audio;
+    this.onComplete = onComplete;
+
+    this.items = [
+      { id: 'blanket', label: 'Р—Р°РїСЂР°РІРёС‚СЊ РєСЂРѕРІР°С‚СЊ', x: 180, y: 244, w: 98, h: 46, done: false },
+      { id: 'hoodie', label: 'РЈР±СЂР°С‚СЊ РєРѕС„С‚Сѓ', x: 96, y: 312, w: 66, h: 44, done: false },
+      { id: 'backpack', label: 'РџРѕСЃС‚Р°РІРёС‚СЊ СЂСЋРєР·Р°Рє', x: 86, y: 396, w: 58, h: 52, done: false },
+      { id: 'socks', label: 'РЎРѕР±СЂР°С‚СЊ РЅРѕСЃРєРё', x: 182, y: 404, w: 56, h: 40, done: false },
+      { id: 'bottles', label: 'Р’С‹РєРёРЅСѓС‚СЊ Р±СѓС‚С‹Р»РєРё', x: 266, y: 390, w: 54, h: 54, done: false }
+    ];
+    this.cursor = 0;
+    this.tidiedCount = 0;
+    this.sparkles = [];
+    this.animTime = 0;
+    this.done = false;
+    this.doneTimer = 0;
+    this.feedback = 'РќР°Р¶РјРё РЅР° РІРµС‰Рё РёР»Рё РІС‹Р±РµСЂРё D-pad + [A]!';
+  }
+
+  getRemainingIndices() {
+    const res = [];
+    this.items.forEach((it, i) => {
+      if (!it.done) res.push(i);
+    });
+    return res;
+  }
+
+  handleTap(cx, cy) {
+    if (this.done) {
+      if (this.doneTimer >= 0.4) this.onComplete();
+      return;
+    }
+
+    for (let i = 0; i < this.items.length; i++) {
+      const it = this.items[i];
+      if (it.done) continue;
+      if (Math.abs(cx - it.x) <= it.w / 2 + 8 && Math.abs(cy - it.y) <= it.h / 2 + 8) {
+        this.cursor = i;
+        this.tidyItem(i);
+        return;
+      }
+    }
+  }
+
+  tidyItem(idx) {
+    const it = this.items[idx];
+    if (!it || it.done) return;
+
+    it.done = true;
+    this.tidiedCount++;
+    for (let s = 0; s < 10; s++) {
+      this.sparkles.push({
+        x: it.x + (Math.random() - 0.5) * 32,
+        y: it.y + (Math.random() - 0.5) * 24,
+        vx: (Math.random() - 0.5) * 44,
+        vy: -20 - Math.random() * 40,
+        life: 0.7 + Math.random() * 0.3
+      });
+    }
+
+    if (this.tidiedCount >= this.items.length) {
+      this.done = true;
+      this.doneTimer = 0;
+      this.audio.playSfx('sfx_heart');
+      this.feedback = 'РљРѕРјРЅР°С‚Р° СЃРёСЏРµС‚ С‡РёСЃС‚РѕС‚РѕР№! вњЁ';
+    } else {
+      this.audio.playSfx('sfx_blip');
+      this.feedback = `Р“РѕС‚РѕРІРѕ: ${it.label} (${this.tidiedCount}/5)`;
+      const rem = this.getRemainingIndices();
+      if (rem.length > 0) {
+        this.cursor = rem[0];
+      }
+    }
+  }
+
+  update(dt, input) {
+    this.animTime += dt;
+
+    for (let i = this.sparkles.length - 1; i >= 0; i--) {
+      const sp = this.sparkles[i];
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+      sp.life -= dt;
+      if (sp.life <= 0) this.sparkles.splice(i, 1);
+    }
+
+    if (this.done) {
+      this.doneTimer += dt;
+      if (this.doneTimer >= 1.25 || (this.doneTimer >= 0.4 && input.justPressed('action'))) {
+        this.onComplete();
+      }
+      return;
+    }
+
+    const rem = this.getRemainingIndices();
+    if (rem.length === 0) return;
+
+    if (input.justPressed('left') || input.justPressed('up')) {
+      const pos = rem.indexOf(this.cursor);
+      const nextPos = pos <= 0 ? rem.length - 1 : pos - 1;
+      this.cursor = rem[nextPos];
+      this.audio.playSfx('sfx_blip');
+    } else if (input.justPressed('right') || input.justPressed('down')) {
+      const pos = rem.indexOf(this.cursor);
+      const nextPos = pos === -1 || pos >= rem.length - 1 ? 0 : pos + 1;
+      this.cursor = rem[nextPos];
+      this.audio.playSfx('sfx_blip');
+    } else if (input.justPressed('action')) {
+      this.tidyItem(this.cursor);
+    }
+  }
+
+  drawMessItem(ctx, it, selected) {
+    const x = Math.round(it.x);
+    const y = Math.round(it.y);
+
+    if (selected) {
+      const pulse = 1 + Math.sin(this.animTime * 6) * 1.5;
+      ctx.strokeStyle = '#ffd580';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(
+        Math.round(x - it.w / 2 - 4 - pulse),
+        Math.round(y - it.h / 2 - 4 - pulse),
+        Math.round(it.w + 8 + pulse * 2),
+        Math.round(it.h + 8 + pulse * 2)
+      );
+    }
+
+    if (it.id === 'blanket') {
+      // РЎРјСЏС‚РѕРµ РєСЂР°СЃРЅРѕРµ РѕРґРµСЏР»Рѕ
+      ctx.fillStyle = '#a83645';
+      ctx.fillRect(x - 36, y - 14, 72, 28);
+      ctx.fillStyle = '#d15666';
+      ctx.fillRect(x - 28, y - 10, 26, 12);
+      ctx.fillRect(x + 4, y - 6, 22, 14);
+      ctx.fillStyle = '#73202b';
+      ctx.fillRect(x - 32, y + 6, 64, 6);
+    } else if (it.id === 'hoodie') {
+      // РЎРєРѕРјРєР°РЅРЅР°СЏ С‚РѕР»СЃС‚РѕРІРєР°
+      ctx.fillStyle = '#4f6282';
+      ctx.fillRect(x - 24, y - 12, 48, 24);
+      ctx.fillStyle = '#6b82a8';
+      ctx.fillRect(x - 16, y - 14, 30, 12);
+      ctx.fillStyle = '#33425c';
+      ctx.fillRect(x - 28, y + 2, 16, 10);
+    } else if (it.id === 'backpack') {
+      // Р›РµР¶Р°С‰РёР№ СЂСЋРєР·Р°Рє
+      ctx.fillStyle = '#2a3347';
+      ctx.fillRect(x - 18, y - 18, 36, 36);
+      ctx.fillStyle = '#3d4a66';
+      ctx.fillRect(x - 14, y - 14, 28, 16);
+      ctx.fillStyle = '#ffd580';
+      ctx.fillRect(x - 6, y - 2, 12, 4);
+    } else if (it.id === 'socks') {
+      // РџР°СЂР° СЂР°Р·Р±СЂРѕСЃР°РЅРЅС‹С… РЅРѕСЃРєРѕРІ
+      ctx.fillStyle = '#e8edf7';
+      ctx.fillRect(x - 18, y - 6, 16, 8);
+      ctx.fillRect(x - 18, y + 2, 10, 6);
+      ctx.fillStyle = '#ff9eb5';
+      ctx.fillRect(x + 4, y - 8, 16, 8);
+      ctx.fillRect(x + 10, y, 10, 6);
+    } else if (it.id === 'bottles') {
+      // РџР»Р°СЃС‚РёРєРѕРІС‹Рµ Р±СѓС‚С‹Р»РєРё
+      ctx.fillStyle = '#89c7f5';
+      ctx.fillRect(x - 14, y - 14, 12, 28);
+      ctx.fillRect(x + 4, y - 10, 12, 24);
+      ctx.fillStyle = '#e6f5ff';
+      ctx.fillRect(x - 11, y - 18, 6, 4);
+      ctx.fillRect(x + 7, y - 14, 6, 4);
+    }
+  }
+
+  render(ctx) {
+    ctx.fillStyle = 'rgba(11, 16, 33, 0.88)';
+    ctx.fillRect(0, 0, 360, 640);
+
+    // РњРѕРґР°Р»СЊРЅРѕРµ РѕРєРЅРѕ
+    ctx.fillStyle = '#151d36';
+    ctx.fillRect(18, 84, 324, 472);
+    ctx.strokeStyle = '#ffd580';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(18, 84, 324, 472);
+    ctx.strokeStyle = '#4e6799';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(23, 89, 314, 462);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffd580';
+    ctx.font = 'bold 13px monospace';
+    ctx.fillText('вњЁ РЈР±РѕСЂРєР° РїРµСЂРµРґ РїСЂРёС…РѕРґРѕРј РЎРѕРЅРё', 180, 114);
+
+    // РџСЂРѕРіСЂРµСЃСЃ-Р±Р°СЂ С‡РёСЃС‚РѕС‚С‹
+    ctx.fillStyle = '#cfe2ff';
+    ctx.font = '11px monospace';
+    ctx.fillText(`Р§РёСЃС‚РѕС‚Р°: ${this.tidiedCount} / ${this.items.length}`, 180, 140);
+
+    const barX = 64;
+    const barY = 156;
+    const barW = 232;
+    ctx.fillStyle = '#0e1529';
+    ctx.fillRect(barX, barY, barW, 12);
+    ctx.fillStyle = this.done ? '#7dff9b' : '#ffd580';
+    ctx.fillRect(barX + 2, barY + 2, Math.round(((barW - 4) * this.tidiedCount) / this.items.length), 8);
+    ctx.strokeStyle = '#4e6799';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(barX, barY, barW, 12);
+
+    // РђСЂРµРЅР° СЃ РїСЂРёР±Р»РёР¶С‘РЅРЅС‹Рј С„СЂР°РіРјРµРЅС‚РѕРј РєРѕРјРЅР°С‚С‹ РѕР±С‰РµР¶РёС‚РёСЏ
+    const bx = 34;
+    const by = 186;
+    const bw = 292;
+    const bh = 292;
+    const bg = this.assets.getImage('bg_ch4_dorm');
+    if (bg) {
+      const sx = Math.round(bg.width * 0.16);
+      const sy = Math.round(bg.height * 0.54);
+      const sw = Math.round(bg.width * 0.68);
+      const sh = Math.round(bg.height * 0.34);
+      ctx.drawImage(bg, sx, sy, sw, sh, bx, by, bw, bh);
+      ctx.fillStyle = 'rgba(13, 18, 36, 0.28)';
+      ctx.fillRect(bx, by, bw, bh);
+    } else {
+      ctx.fillStyle = '#2c2233';
+      ctx.fillRect(bx, by, bw, bh);
+    }
+    ctx.strokeStyle = '#4e6799';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(bx, by, bw, bh);
+
+    // Р•СЃР»Рё РєСЂРѕРІР°С‚СЊ СѓР¶Рµ Р·Р°РїСЂР°РІР»РµРЅР° вЂ” СЂРёСЃСѓРµРј Р°РєРєСѓСЂР°С‚РЅРѕРµ РїРѕРєСЂС‹РІР°Р»Рѕ
+    if (this.items[0].done) {
+      ctx.fillStyle = '#9e3a46';
+      ctx.fillRect(126, 224, 108, 42);
+      ctx.fillStyle = '#f2e5d0';
+      ctx.fillRect(134, 218, 34, 14);
+      ctx.fillStyle = '#d9b991';
+      ctx.fillRect(126, 252, 108, 12);
+    }
+
+    // РќРµСѓР±СЂР°РЅРЅС‹Рµ РІРµС‰Рё
+    this.items.forEach((it, i) => {
+      if (!it.done) {
+        this.drawMessItem(ctx, it, !this.done && this.cursor === i);
+      }
+    });
+
+    // РџРѕРґРїРёСЃСЊ РІС‹Р±СЂР°РЅРЅРѕРіРѕ РїСЂРµРґРјРµС‚Р°
+    const activeItem = !this.done ? this.items[this.cursor] : null;
+    if (activeItem && !activeItem.done) {
+      ctx.fillStyle = 'rgba(13, 18, 36, 0.9)';
+      ctx.fillRect(68, 444, 224, 24);
+      ctx.strokeStyle = '#ffd580';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(68, 444, 224, 24);
+      ctx.fillStyle = '#ffd580';
+      ctx.font = 'bold 11px monospace';
+      ctx.fillText(`[A] ${activeItem.label}`, 180, 456);
+    }
+
+    // РСЃРєРѕСЂРєРё С‡РёСЃС‚РѕС‚С‹
+    for (const sp of this.sparkles) {
+      ctx.fillStyle = '#ffd580';
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText('вњ¦', Math.round(sp.x), Math.round(sp.y));
+    }
+
+    ctx.fillStyle = this.done ? '#7dff9b' : '#f4f1ea';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText(this.feedback, 180, 518);
   }
 }

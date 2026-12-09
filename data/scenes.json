@@ -552,11 +552,12 @@
           "y": 506,
           "radius": 56,
           "dormTask": "clothes",
+          "action": "dorm_tidy_minigame",
           "dialogue": [
             {
               "speaker": "Максим",
-              "portrait": "hero_smile",
-              "text": "Сложил вещи, убрал рюкзак и расправил плед на кровати. Стало намного аккуратнее!"
+              "portrait": "hero_nervous",
+              "text": "Ох, надо срочно навести порядок: заправить кровать и убрать вещи с пола!"
             }
           ]
         },
