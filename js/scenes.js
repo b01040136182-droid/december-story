@@ -5,7 +5,7 @@ import {
   GiftMemoryMinigame,
   ConfessionChatMinigame,
   TidyRoomMinigame
-} from './minigames.js?v=14';
+} from './minigames.js?v=15';
 
 export class SceneManager {
   constructor(assets, audio, dialogue, scenesData) {
@@ -1332,19 +1332,6 @@ export class SceneManager {
     for (const s of this.snowflakes) {
       ctx.fillRect(Math.round(s.x), Math.round(s.y), 2, 2);
     }
-
-    // Верхняя лента дат (не перекрывает центральную надпись МАКСИМ & СОНЯ)
-    ctx.fillStyle = 'rgba(13, 18, 36, 0.82)';
-    ctx.fillRect(22, 14, 316, 30);
-    ctx.strokeStyle = '#ffd580';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(22, 14, 316, 30);
-
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#ffd580';
-    ctx.font = 'bold 11px monospace';
-    ctx.fillText('03.12  →  18.12  →  28.12  →  06.01', 180, 29);
 
     // Нижняя панель открытки с личным посланием и секретным сердечком
     ctx.fillStyle = 'rgba(13, 18, 36, 0.90)';
