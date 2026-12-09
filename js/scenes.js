@@ -9,7 +9,7 @@ import {
   SnowflakeCatchMinigame,
   DormFeastMinigame,
   MoviePickerMinigame
-} from './minigames.js?v=17';
+} from './minigames.js?v=18';
 
 export class SceneManager {
   constructor(assets, audio, dialogue, scenesData) {

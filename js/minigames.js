@@ -2264,58 +2264,78 @@ export class DormFeastMinigame {
   }
 
   drawBowl(ctx, cx, cy, step) {
-    // Тарелка для оливье
-    ctx.fillStyle = '#dfe8f5';
-    ctx.fillRect(cx - 32, cy + 4, 64, 18);
-    ctx.fillRect(cx - 24, cy + 20, 48, 6);
-    ctx.fillStyle = '#b4c6e0';
-    ctx.fillRect(cx - 24, cy + 20, 48, 3);
+    // Тень под тарелкой
+    ctx.fillStyle = 'rgba(25, 12, 8, 0.45)';
+    ctx.fillRect(cx - 32, cy + 22, 64, 5);
+
+    // Глубокая керамическая тарелка с ободком
+    ctx.fillStyle = '#c8d6eb';
+    ctx.fillRect(cx - 30, cy + 12, 60, 12);
+    ctx.fillRect(cx - 22, cy + 22, 44, 4);
+    ctx.fillStyle = '#eef5ff';
+    ctx.fillRect(cx - 34, cy + 3, 68, 10);
+    ctx.fillStyle = '#9db3d4';
+    ctx.fillRect(cx - 28, cy + 6, 56, 5);
 
     if (step >= 1) {
-      // Салат оливье: нежная кремовая основа + кубики морковки и колбасы
-      ctx.fillStyle = '#f5e8c6';
-      ctx.fillRect(cx - 26, cy - 4, 52, 12);
-      ctx.fillRect(cx - 18, cy - 9, 36, 6);
+      // Салат оливье с тенью и бликами
+      ctx.fillStyle = '#e8d7ad';
+      ctx.fillRect(cx - 26, cy - 2, 52, 10);
+      ctx.fillStyle = '#f7ebc8';
+      ctx.fillRect(cx - 22, cy - 8, 44, 9);
+      ctx.fillRect(cx - 14, cy - 12, 28, 5);
+      // Кубики морковки и колбасы
       ctx.fillStyle = '#f08b46';
-      ctx.fillRect(cx - 16, cy - 4, 5, 4);
-      ctx.fillRect(cx + 6, cy - 2, 5, 4);
+      ctx.fillRect(cx - 16, cy - 5, 5, 4);
+      ctx.fillRect(cx + 6, cy - 3, 5, 4);
+      ctx.fillRect(cx - 2, cy - 10, 4, 3);
       ctx.fillStyle = '#d97b84';
-      ctx.fillRect(cx - 4, cy - 6, 6, 4);
-      ctx.fillRect(cx + 14, cy - 3, 5, 4);
+      ctx.fillRect(cx - 6, cy - 6, 6, 4);
+      ctx.fillRect(cx + 12, cy - 4, 5, 4);
     }
     if (step >= 2) {
       // Зелёный горошек и веточки укропа
       ctx.fillStyle = '#5bb35b';
-      ctx.fillRect(cx - 20, cy - 1, 4, 4);
-      ctx.fillRect(cx - 6, cy - 3, 4, 4);
-      ctx.fillRect(cx + 2, cy - 7, 4, 4);
-      ctx.fillRect(cx + 12, cy - 1, 4, 4);
+      ctx.fillRect(cx - 20, cy - 2, 4, 4);
+      ctx.fillRect(cx - 8, cy - 9, 4, 4);
+      ctx.fillRect(cx + 2, cy - 6, 4, 4);
+      ctx.fillRect(cx + 14, cy - 2, 4, 4);
       ctx.fillStyle = '#3c8c42';
-      ctx.fillRect(cx - 10, cy - 8, 6, 2);
-      ctx.fillRect(cx + 4, cy - 9, 6, 2);
+      ctx.fillRect(cx - 12, cy - 8, 7, 2);
+      ctx.fillRect(cx + 4, cy - 9, 7, 2);
     }
   }
 
   drawTeaMug(ctx, cx, cy, filled) {
+    // Тень под кружкой
+    ctx.fillStyle = 'rgba(25, 12, 8, 0.42)';
+    ctx.fillRect(cx - 14, cy + 23, 32, 4);
+    // Ручка и кружка с тенью
+    ctx.fillStyle = '#871f37';
+    ctx.fillRect(cx + 14, cy + 6, 7, 13);
     ctx.fillStyle = '#c43b57';
+    ctx.fillRect(cx + 14, cy + 7, 5, 10);
     ctx.fillRect(cx - 14, cy, 28, 24);
-    ctx.strokeStyle = '#c43b57';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(cx + 14, cy + 5, 6, 12);
+    ctx.fillStyle = '#871f37';
+    ctx.fillRect(cx + 6, cy, 8, 24);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+    ctx.fillRect(cx - 11, cy + 5, 3, 14);
     ctx.fillStyle = '#f5ebd9';
-    ctx.fillRect(cx - 15, cy - 2, 30, 3);
+    ctx.fillRect(cx - 15, cy - 2, 30, 4);
     if (filled) {
       ctx.fillStyle = '#9c4e1c';
       ctx.fillRect(cx - 11, cy + 1, 22, 5);
-      // Пар
-      const p = (this.animTime * 1.4) % 1;
-      ctx.fillStyle = `rgba(255, 248, 240, ${(1 - p) * 0.5})`;
-      ctx.fillRect(cx - 4, Math.round(cy - 8 - p * 12), 3, 5);
-      ctx.fillRect(cx + 4, Math.round(cy - 10 - p * 10), 3, 5);
+      for (let s = 0; s < 2; s++) {
+        const p = (this.animTime * 1.3 + s * 0.45) % 1;
+        ctx.fillStyle = `rgba(255, 248, 240, ${(1 - p) * 0.55})`;
+        ctx.fillRect(cx - 5 + s * 9, Math.round(cy - 8 - p * 14), 3, 6);
+      }
     }
   }
 
   drawBananaCandy(ctx, cx, cy) {
+    ctx.fillStyle = 'rgba(25, 12, 8, 0.35)';
+    ctx.fillRect(cx - 11, cy + 4, 22, 3);
     ctx.fillStyle = '#ffd94a';
     ctx.fillRect(cx - 10, cy - 4, 20, 8);
     ctx.fillRect(cx - 6, cy - 7, 12, 4);
@@ -2324,6 +2344,61 @@ export class DormFeastMinigame {
     ctx.fillStyle = '#d49a1a';
     ctx.fillRect(cx - 12, cy - 2, 4, 4);
     ctx.fillRect(cx + 8, cy - 2, 4, 4);
+  }
+
+  drawFeastSceneBackdrop(ctx, bx, by, bw, bh) {
+    const bg = this.assets.getImage('bg_ch4_dorm');
+    if (bg) {
+      // Верхняя уютная часть комнаты (окно со снегом, стена и гирлянда)
+      const sx = Math.round(bg.width * 0.06);
+      const sy = Math.round(bg.height * 0.24);
+      const sw = Math.round(bg.width * 0.88);
+      const sh = Math.round(bg.height * 0.34);
+      ctx.drawImage(bg, sx, sy, sw, sh, bx, by, bw, bh - 92);
+      ctx.fillStyle = 'rgba(18, 16, 36, 0.32)';
+      ctx.fillRect(bx, by, bw, bh - 92);
+    } else {
+      ctx.fillStyle = '#241b2e';
+      ctx.fillRect(bx, by, bw, bh - 92);
+    }
+
+    // Мерцающие огоньки гирлянды на фоне
+    for (let i = 0; i < 8; i++) {
+      const lx = bx + 20 + i * 36;
+      const ly = by + 16 + (i % 2) * 8;
+      const a = 0.4 + 0.55 * Math.max(0, Math.sin(this.animTime * 3.2 + i));
+      ctx.fillStyle = `rgba(255, 220, 120, ${a})`;
+      ctx.fillRect(lx - 2, ly - 2, 5, 5);
+    }
+
+    // Сидящие за столом Максим и Соня
+    const boyCol = 3 + (Math.floor(this.animTime * 3) % 2);
+    const girlRow = this.phase === 'bananas'
+      ? (this.bananaStep === 1 ? 3 : this.bananaStep >= 2 ? 4 : 2)
+      : 2;
+    const girlCol = this.phase === 'bananas'
+      ? (this.bananaStep === 1 ? 2 : this.bananaStep >= 2 ? 2 + (Math.floor(this.animTime * 3) % 2) : 3)
+      : 3;
+
+    this.assets.drawSprite(ctx, 'boy_indoor', boyCol, 2, bx + 44, by + 126, 74, 90, false);
+    this.assets.drawSprite(ctx, 'girl_indoor', girlCol, girlRow, bx + 174, by + 128, 72, 88, true);
+
+    // Деревянный стол с дощечками и праздничной дорожкой
+    const ty = by + bh - 104;
+    ctx.fillStyle = '#6b3e24';
+    ctx.fillRect(bx, ty, bw, 104);
+    ctx.fillStyle = '#8c5432';
+    ctx.fillRect(bx, ty, bw, 9);
+    ctx.fillStyle = '#522d18';
+    ctx.fillRect(bx, ty + 34, bw, 2);
+    ctx.fillRect(bx, ty + 70, bw, 2);
+
+    // Бордово-золотая праздничная скатерть-дорожка по центру стола
+    ctx.fillStyle = '#7d2438';
+    ctx.fillRect(bx + 96, ty + 6, 100, 98);
+    ctx.fillStyle = '#ffd580';
+    ctx.fillRect(bx + 96, ty + 6, 3, 98);
+    ctx.fillRect(bx + 193, ty + 6, 3, 98);
   }
 
   render(ctx) {
@@ -2339,36 +2414,32 @@ export class DormFeastMinigame {
     ctx.lineWidth = 1;
     ctx.strokeRect(23, 89, 314, 462);
 
-    ctx.textAlign = 'center';
+    this.assets.drawIcon(ctx, 1, 0, 34, 102, 22, 22);
+    ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#ffd580';
     ctx.font = 'bold 13px monospace';
-    ctx.fillText('🥗 Ужин: оливье, чай и конфетки', 180, 114);
+    ctx.fillText('Ужин: оливье, чай и конфетки', 62, 114);
 
     const bx = 34;
     const by = 166;
     const bw = 292;
     const bh = 312;
-    ctx.fillStyle = '#241b2e';
-    ctx.fillRect(bx, by, bw, bh);
-    // Деревянный стол внизу
-    ctx.fillStyle = '#6b3e24';
-    ctx.fillRect(bx, by + bh - 102, bw, 102);
-    ctx.fillStyle = '#8c5432';
-    ctx.fillRect(bx, by + bh - 102, bw, 8);
+    this.drawFeastSceneBackdrop(ctx, bx, by, bw, bh);
     ctx.strokeStyle = '#4e6799';
     ctx.lineWidth = 2;
     ctx.strokeRect(bx, by, bw, bh);
 
+    ctx.textAlign = 'center';
     if (this.phase === 'olivier') {
       ctx.fillStyle = '#cfe2ff';
       ctx.font = '11px monospace';
       ctx.fillText(`Накрываем стол (${this.olivierStep}/3)`, 180, 144);
 
-      this.drawBowl(ctx, 116, 408, this.olivierStep);
-      this.drawBowl(ctx, 244, 408, this.olivierStep);
-      this.drawTeaMug(ctx, 116, 356, this.olivierStep >= 3);
-      this.drawTeaMug(ctx, 244, 356, this.olivierStep >= 3);
+      this.drawBowl(ctx, 104, 424, this.olivierStep);
+      this.drawBowl(ctx, 256, 424, this.olivierStep);
+      this.drawTeaMug(ctx, 126, 378, this.olivierStep >= 3);
+      this.drawTeaMug(ctx, 234, 378, this.olivierStep >= 3);
 
       const prompts = [
         '[A] или тап — Положить оливье',
@@ -2386,43 +2457,35 @@ export class DormFeastMinigame {
     ctx.font = 'bold 11px monospace';
     ctx.fillText(`Банановые конфетки для Сони: ${this.bananaStep}/3`, 180, 144);
 
-    // Портрет Сони в центре
-    const portraits = ['gf_smile', 'gf_surprised', 'gf_laugh', 'gf_blush'];
-    const pKey = portraits[Math.min(3, this.bananaStep)];
-    ctx.fillStyle = '#1b2640';
-    ctx.fillRect(136, 186, 88, 88);
-    this.assets.drawPortrait(ctx, pKey, 136, 186, 88, false);
-    ctx.strokeStyle = '#ffd580';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(136, 186, 88, 88);
-
-    // Реплика Сони
+    // Реплика Сони сверху над героями
     const lines = [
       'Оливье супер! Ой, а что это за жёлтая пачка?',
       'Ого, банановые конфетки?! Дай попробовать!',
       'Ммм, какие вкусные!! Невозможно оторваться!',
       'Они просто божественные, спасибо, Максим ♥'
     ];
-    ctx.fillStyle = 'rgba(13, 18, 36, 0.9)';
-    ctx.fillRect(46, 288, 268, 42);
+    ctx.fillStyle = 'rgba(13, 18, 36, 0.92)';
+    ctx.fillRect(46, 180, 268, 42);
     ctx.strokeStyle = '#ff7b9c';
     ctx.lineWidth = 1.5;
-    ctx.strokeRect(46, 288, 268, 42);
+    ctx.strokeRect(46, 180, 268, 42);
     ctx.fillStyle = '#f4f1ea';
     ctx.font = '10px monospace';
-    ctx.fillText(lines[Math.min(3, this.bananaStep)], 180, 309);
+    ctx.fillText(lines[Math.min(3, this.bananaStep)], 180, 201);
 
-    // Готовые тарелки, чай и конфетки на столе
-    this.drawBowl(ctx, 102, 416, 3);
-    this.drawTeaMug(ctx, 258, 398, true);
-    // Яркая пачка банановых конфеток
+    // Готовые тарелки, чай и пачка банановых конфеток на столе
+    this.drawBowl(ctx, 96, 424, 3);
+    this.drawTeaMug(ctx, 260, 382, true);
     ctx.fillStyle = '#f5c427';
-    ctx.fillRect(160, 386, 40, 26);
-    ctx.strokeStyle = '#fff3a6';
+    ctx.fillRect(158, 388, 44, 28);
+    ctx.fillStyle = '#fff3a6';
+    ctx.fillRect(162, 392, 36, 6);
+    ctx.strokeStyle = '#9c6e0c';
     ctx.lineWidth = 1.5;
-    ctx.strokeRect(160, 386, 40, 26);
+    ctx.strokeRect(158, 388, 44, 28);
+
     for (let i = 0; i < this.bananaStep; i++) {
-      this.drawBananaCandy(ctx, 146 + i * 34, 444);
+      this.drawBananaCandy(ctx, 146 + i * 34, 446);
     }
 
     for (const h of this.hearts) {
