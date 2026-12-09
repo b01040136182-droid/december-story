@@ -1160,6 +1160,25 @@ export class ConfessionChatMinigame {
     this.onComplete = onComplete;
 
     this.mode = options.mode || 'boy_confess'; // 'boy_confess' | 'girl_react'
+    this.boyPhase = 'quiz'; // 'quiz' -> 'confess'
+    this.quizIndex = 0;
+    this.quizOptionIndex = 0;
+    this.quizQuestions = [
+      {
+        q: 'Проверочка! Какого числа ты мне написал в боте? :)',
+        options: ['3 декабря', '18 декабря', 'Кажется, вечность назад ♥']
+      },
+      {
+        q: 'Что тебе больше всего запомнилось в ТЦ?',
+        options: ['Горячий шоколад с маршмеллоу', 'Фото у огромной ёлки', 'Твоя улыбка ♥']
+      },
+      {
+        q: 'И главный вопрос перед Новым годом… кто мы друг другу?',
+        options: ['Ответить честно… ♥']
+      }
+    ];
+    this.quizHistory = [...(data.history || [])];
+
     this.courageStep = 0; // 0 = проверить, 1 = отправить, 2 = отправлено
     this.transitionTimer = 0;
 
@@ -1175,6 +1194,18 @@ export class ConfessionChatMinigame {
 
   handleTap(cx, cy) {
     if (this.mode === 'boy_confess') {
+      if (this.boyPhase === 'quiz') {
+        const curQ = this.quizQuestions[this.quizIndex];
+        for (let i = 0; i < curQ.options.length; i++) {
+          const y = 342 + i * 54;
+          if (cx >= 36 && cx <= 324 && cy >= y && cy <= y + 44) {
+            this.quizOptionIndex = i;
+            this.confirmQuizAnswer();
+            return;
+          }
+        }
+        return;
+      }
       if (this.courageStep < 2) {
         this.advanceBoyConfess();
       } else if (this.transitionTimer >= 0.6) {
@@ -1204,6 +1235,21 @@ export class ConfessionChatMinigame {
     }
   }
 
+  confirmQuizAnswer() {
+    const curQ = this.quizQuestions[this.quizIndex];
+    const chosen = curQ.options[this.quizOptionIndex];
+    if (this.quizIndex < this.quizQuestions.length - 1) {
+      this.quizHistory.push({ from: 'gf', text: curQ.q });
+      this.quizHistory.push({ from: 'max', text: chosen });
+      this.quizIndex++;
+      this.quizOptionIndex = 0;
+      this.audio.playSfx('sfx_msg');
+    } else {
+      this.audio.playSfx('sfx_heart');
+      this.boyPhase = 'confess';
+    }
+  }
+
   advanceBoyConfess() {
     if (this.courageStep === 0) {
       this.courageStep = 1;
@@ -1223,6 +1269,19 @@ export class ConfessionChatMinigame {
 
   update(dt, input) {
     if (this.mode === 'boy_confess') {
+      if (this.boyPhase === 'quiz') {
+        const len = this.quizQuestions[this.quizIndex].options.length;
+        if (input.justPressed('up')) {
+          this.quizOptionIndex = (this.quizOptionIndex - 1 + len) % len;
+          this.audio.playSfx('sfx_blip');
+        } else if (input.justPressed('down')) {
+          this.quizOptionIndex = (this.quizOptionIndex + 1) % len;
+          this.audio.playSfx('sfx_blip');
+        } else if (input.justPressed('action')) {
+          this.confirmQuizAnswer();
+        }
+        return;
+      }
       if (this.courageStep < 2) {
         if (input.justPressed('action')) {
           this.advanceBoyConfess();
@@ -1313,6 +1372,38 @@ export class ConfessionChatMinigame {
 
   renderBoyConfess(ctx) {
     this.renderHeader(ctx, 'gf_smile', 'Соня ❤', 'в сети');
+
+    if (this.boyPhase === 'quiz') {
+      const curQ = this.quizQuestions[this.quizIndex];
+      const recent = this.quizHistory.slice(-2);
+      let y = 160;
+      for (const item of recent) {
+        const isBoy = item.from === 'max';
+        y += this.drawBubble(ctx, isBoy ? 96 : 36, y, 228, item.text, isBoy) + 8;
+      }
+      this.drawBubble(ctx, 36, y, 228, curQ.q, false);
+
+      ctx.fillStyle = '#ffd580';
+      ctx.font = 'bold 10px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`Мини-викторина (${this.quizIndex + 1}/${this.quizQuestions.length})`, 180, 326);
+
+      curQ.options.forEach((opt, i) => {
+        const oy = 342 + i * 54;
+        const sel = this.quizOptionIndex === i;
+        ctx.fillStyle = sel ? '#2b5278' : '#1b2b44';
+        ctx.fillRect(36, oy, 288, 44);
+        ctx.strokeStyle = sel ? '#ffd580' : '#4a648f';
+        ctx.lineWidth = sel ? 2 : 1.5;
+        ctx.strokeRect(36, oy, 288, 44);
+
+        ctx.fillStyle = sel ? '#ffd580' : '#f4f1ea';
+        ctx.font = 'bold 11px monospace';
+        ctx.fillText(`${sel ? '▶ ' : ''}${opt}`, 180, oy + 22);
+      });
+      return;
+    }
 
     let y = 162;
     for (const item of this.data.history) {
@@ -2591,5 +2682,466 @@ export class MoviePickerMinigame {
     ctx.fillStyle = '#ffd580';
     ctx.font = 'bold 11px monospace';
     ctx.fillText('[A] или тап — Включить фильм', 180, 512);
+  }
+}
+
+
+export class PackBagMinigame {
+  constructor(assets, audio, onComplete) {
+    this.assets = assets;
+    this.audio = audio;
+    this.onComplete = onComplete;
+
+    this.items = [
+      { id: 'phone', label: 'Телефон', need: true, picked: false },
+      { id: 'keys', label: 'Ключи', need: true, picked: false },
+      { id: 'book', label: 'Учебник', need: false, hint: 'Учебник оставим дома — сегодня свидание! :)' },
+      { id: 'lipgloss', label: 'Блеск для губ', need: true, picked: false },
+      { id: 'pan', label: 'Сковородка', need: false, hint: 'Ха-ха, сковородка в ТЦ точно не пригодится!' },
+      { id: 'headphones', label: 'Наушники', need: true, picked: false }
+    ];
+    this.cursor = 0;
+    this.packed = 0;
+    this.targetPacked = 4;
+    this.portrait = 'gf_smile';
+    this.feedback = 'Выбери 4 нужные вещи в сумочку!';
+    this.done = false;
+    this.doneTimer = 0;
+    this.animTime = 0;
+    this.sparkles = [];
+  }
+
+  getCardRect(i) {
+    const col = i % 3;
+    const row = Math.floor(i / 3);
+    const w = 88;
+    const h = 98;
+    const x = 40 + col * 96;
+    const y = 266 + row * 108;
+    return { x, y, w, h };
+  }
+
+  handleTap(cx, cy) {
+    if (this.done) {
+      if (this.doneTimer >= 0.4) this.onComplete();
+      return;
+    }
+    for (let i = 0; i < this.items.length; i++) {
+      const r = this.getCardRect(i);
+      if (cx >= r.x && cx <= r.x + r.w && cy >= r.y && cy <= r.y + r.h) {
+        this.cursor = i;
+        this.pickItem(i);
+        return;
+      }
+    }
+  }
+
+  pickItem(idx) {
+    const it = this.items[idx];
+    if (!it || it.picked || this.done) return;
+
+    if (it.need) {
+      it.picked = true;
+      this.packed++;
+      this.portrait = this.packed >= 4 ? 'gf_blush' : 'gf_laugh';
+      this.audio.playSfx('sfx_heart');
+      const r = this.getCardRect(idx);
+      for (let s = 0; s < 8; s++) {
+        this.sparkles.push({
+          x: r.x + r.w / 2 + (Math.random() - 0.5) * 30,
+          y: r.y + r.h / 2,
+          vx: (Math.random() - 0.5) * 44,
+          vy: -20 - Math.random() * 34,
+          life: 0.65
+        });
+      }
+      if (this.packed >= this.targetPacked) {
+        this.done = true;
+        this.doneTimer = 0;
+        this.feedback = 'Сумочка собрана! Бегу на встречу ♥';
+      } else {
+        this.feedback = `Взяли: ${it.label} (${this.packed}/${this.targetPacked})`;
+      }
+    } else {
+      this.portrait = 'gf_surprised';
+      this.audio.playSfx('sfx_blip');
+      this.feedback = it.hint;
+    }
+  }
+
+  update(dt, input) {
+    this.animTime += dt;
+    for (let i = this.sparkles.length - 1; i >= 0; i--) {
+      const sp = this.sparkles[i];
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+      sp.life -= dt;
+      if (sp.life <= 0) this.sparkles.splice(i, 1);
+    }
+
+    if (this.done) {
+      this.doneTimer += dt;
+      if (this.doneTimer >= 1.25 || (this.doneTimer >= 0.4 && input.justPressed('action'))) {
+        this.onComplete();
+      }
+      return;
+    }
+
+    if (input.justPressed('left')) {
+      this.cursor = (this.cursor + 5) % 6;
+      this.audio.playSfx('sfx_blip');
+    } else if (input.justPressed('right')) {
+      this.cursor = (this.cursor + 1) % 6;
+      this.audio.playSfx('sfx_blip');
+    } else if (input.justPressed('up') || input.justPressed('down')) {
+      this.cursor = (this.cursor + 3) % 6;
+      this.audio.playSfx('sfx_blip');
+    } else if (input.justPressed('action')) {
+      this.pickItem(this.cursor);
+    }
+  }
+
+  drawItemIcon(ctx, id, cx, cy) {
+    if (id === 'phone') {
+      this.assets.drawIcon(ctx, 0, 2, cx - 16, cy - 16, 32, 32);
+    } else if (id === 'keys') {
+      ctx.fillStyle = '#ffd580';
+      ctx.fillRect(cx - 12, cy - 8, 12, 12);
+      ctx.fillStyle = '#1b2744';
+      ctx.fillRect(cx - 9, cy - 5, 6, 6);
+      ctx.fillStyle = '#ffd580';
+      ctx.fillRect(cx, cy - 3, 14, 4);
+      ctx.fillRect(cx + 8, cy + 1, 3, 5);
+      ctx.fillRect(cx + 12, cy + 1, 3, 4);
+    } else if (id === 'lipgloss') {
+      ctx.fillStyle = '#ff7b9c';
+      ctx.fillRect(cx - 5, cy - 2, 10, 14);
+      ctx.fillStyle = '#ffd580';
+      ctx.fillRect(cx - 4, cy - 12, 8, 10);
+      ctx.fillStyle = '#ffc2d4';
+      ctx.fillRect(cx - 2, cy, 4, 10);
+    } else if (id === 'headphones') {
+      ctx.fillStyle = '#eef5ff';
+      ctx.fillRect(cx - 12, cy - 10, 24, 4);
+      ctx.fillRect(cx - 14, cy - 6, 4, 12);
+      ctx.fillRect(cx + 10, cy - 6, 4, 12);
+      ctx.fillStyle = '#ff9eb5';
+      ctx.fillRect(cx - 16, cy + 2, 7, 10);
+      ctx.fillRect(cx + 9, cy + 2, 7, 10);
+    } else if (id === 'book') {
+      ctx.fillStyle = '#3b6ea5';
+      ctx.fillRect(cx - 11, cy - 12, 22, 24);
+      ctx.fillStyle = '#f4f1ea';
+      ctx.fillRect(cx - 8, cy - 9, 16, 6);
+      ctx.fillStyle = '#254a73';
+      ctx.fillRect(cx - 11, cy - 12, 4, 24);
+    } else if (id === 'pan') {
+      ctx.fillStyle = '#525e75';
+      ctx.fillRect(cx - 14, cy - 10, 20, 20);
+      ctx.fillStyle = '#333c4d';
+      ctx.fillRect(cx - 10, cy - 6, 12, 12);
+      ctx.fillStyle = '#8a5432';
+      ctx.fillRect(cx + 6, cy - 2, 11, 4);
+    }
+  }
+
+  render(ctx) {
+    ctx.fillStyle = 'rgba(11, 16, 33, 0.88)';
+    ctx.fillRect(0, 0, 360, 640);
+
+    const bg = this.assets.getImage('bg_gf_room');
+    if (bg) {
+      ctx.save();
+      ctx.globalAlpha = 0.25;
+      ctx.drawImage(bg, 0, 0, 360, 640);
+      ctx.restore();
+    }
+
+    ctx.fillStyle = 'rgba(21, 29, 54, 0.94)';
+    ctx.fillRect(18, 74, 324, 492);
+    ctx.strokeStyle = '#ffd580';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(18, 74, 324, 492);
+    ctx.strokeStyle = '#4e6799';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(23, 79, 314, 482);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffd580';
+    ctx.font = 'bold 13px monospace';
+    ctx.fillText('👜 Собери сумочку на свидание', 180, 104);
+
+    // Портрет Сони и прогресс
+    ctx.fillStyle = '#1b2640';
+    ctx.fillRect(38, 128, 68, 68);
+    this.assets.drawPortrait(ctx, this.portrait, 38, 128, 68, false);
+    ctx.strokeStyle = '#ffd580';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(38, 128, 68, 68);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#cfe2ff';
+    ctx.font = '11px monospace';
+    ctx.fillText(`В сумочке: ${this.packed} / ${this.targetPacked}`, 120, 144);
+
+    const barX = 120;
+    const barY = 160;
+    const barW = 200;
+    ctx.fillStyle = '#0e1529';
+    ctx.fillRect(barX, barY, barW, 12);
+    ctx.fillStyle = this.done ? '#7dff9b' : '#ff7b9c';
+    ctx.fillRect(barX + 2, barY + 2, Math.round(((barW - 4) * this.packed) / this.targetPacked), 8);
+    ctx.strokeStyle = '#4e6799';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(barX, barY, barW, 12);
+
+    ctx.fillStyle = '#f4f1ea';
+    ctx.font = '10px monospace';
+    ctx.fillText(this.feedback.slice(0, 34), 120, 186);
+
+    // Сетка 3x2 карточек
+    this.items.forEach((it, i) => {
+      const r = this.getCardRect(i);
+      const sel = !this.done && this.cursor === i;
+      ctx.fillStyle = it.picked ? '#22453b' : sel ? '#29416e' : '#1b2744';
+      ctx.fillRect(r.x, r.y, r.w, r.h);
+      ctx.strokeStyle = it.picked ? '#7dff9b' : sel ? '#ffd580' : '#4a628a';
+      ctx.lineWidth = sel || it.picked ? 2.5 : 1.5;
+      ctx.strokeRect(r.x, r.y, r.w, r.h);
+
+      this.drawItemIcon(ctx, it.id, r.x + r.w / 2, r.y + 38);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = it.picked ? '#7dff9b' : '#f4f1ea';
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText(it.label, r.x + r.w / 2, r.y + 80);
+    });
+
+    for (const sp of this.sparkles) {
+      ctx.fillStyle = '#ffd580';
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText('✦', Math.round(sp.x), Math.round(sp.y));
+    }
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = this.done ? '#7dff9b' : '#ffd580';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText(this.done ? 'Всё готово! Едем в ТЦ ♥' : '[A] или тап — Положить в сумочку', 180, 526);
+  }
+}
+
+
+export class NewYearCountdownMinigame {
+  constructor(assets, audio, onComplete) {
+    this.assets = assets;
+    this.audio = audio;
+    this.onComplete = onComplete;
+
+    this.chimes = 0; // 0..3 -> 23:59:57, 58, 59, 00:00:00
+    this.phase = 'countdown'; // 'countdown' | 'wish'
+    this.wishes = [
+      'Быть всегда рядом и чаще смеяться ♥',
+      'Много тёплых прогулок и приключений в новом году!',
+      'Чтобы каждый день был таким же уютным, как этот декабрь'
+    ];
+    this.wishIndex = 0;
+    this.fireworks = [];
+    this.snow = Array.from({ length: 36 }, () => ({
+      x: Math.random() * 360,
+      y: Math.random() * 640,
+      vy: 24 + Math.random() * 24
+    }));
+    this.animTime = 0;
+  }
+
+  spawnFirework(cx, cy) {
+    const colors = ['#ffd580', '#ff7b9c', '#7dc4ff', '#7dff9b', '#ffe699'];
+    const col = colors[Math.floor(Math.random() * colors.length)];
+    for (let i = 0; i < 16; i++) {
+      const ang = (Math.PI * 2 * i) / 16;
+      const spd = 45 + Math.random() * 55;
+      this.fireworks.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        color: col,
+        life: 0.9 + Math.random() * 0.4
+      });
+    }
+  }
+
+  handleTap(cx, cy) {
+    if (this.phase === 'countdown') {
+      this.chime();
+      return;
+    }
+    for (let i = 0; i < this.wishes.length; i++) {
+      const y = 342 + i * 64;
+      if (cx >= 30 && cx <= 330 && cy >= y && cy <= y + 52) {
+        this.wishIndex = i;
+        this.confirmWish();
+        return;
+      }
+    }
+  }
+
+  chime() {
+    if (this.phase !== 'countdown') return;
+    this.chimes++;
+    this.audio.playSfx('sfx_heart');
+    this.spawnFirework(80 + Math.random() * 200, 120 + Math.random() * 140);
+    if (this.chimes >= 3) {
+      this.spawnFirework(180, 150);
+      this.spawnFirework(90, 190);
+      this.spawnFirework(270, 180);
+      this.phase = 'wish';
+    }
+  }
+
+  confirmWish() {
+    this.audio.playSfx('sfx_heart');
+    this.onComplete(this.wishes[this.wishIndex]);
+  }
+
+  update(dt, input) {
+    this.animTime += dt;
+    for (const s of this.snow) {
+      s.y += s.vy * dt;
+      if (s.y > 640) {
+        s.y = -4;
+        s.x = Math.random() * 360;
+      }
+    }
+    for (let i = this.fireworks.length - 1; i >= 0; i--) {
+      const p = this.fireworks[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 40 * dt;
+      p.life -= dt;
+      if (p.life <= 0) this.fireworks.splice(i, 1);
+    }
+
+    if (this.phase === 'wish' && Math.random() < dt * 1.4) {
+      this.spawnFirework(70 + Math.random() * 220, 100 + Math.random() * 150);
+    }
+
+    if (this.phase === 'countdown') {
+      if (input.justPressed('action')) this.chime();
+    } else {
+      const len = this.wishes.length;
+      if (input.justPressed('up')) {
+        this.wishIndex = (this.wishIndex - 1 + len) % len;
+        this.audio.playSfx('sfx_blip');
+      } else if (input.justPressed('down')) {
+        this.wishIndex = (this.wishIndex + 1) % len;
+        this.audio.playSfx('sfx_blip');
+      } else if (input.justPressed('action')) {
+        this.confirmWish();
+      }
+    }
+  }
+
+  render(ctx) {
+    const bg = this.assets.getImage('bg_ch2_park');
+    if (bg) {
+      ctx.drawImage(bg, 0, 0, 360, 640);
+      ctx.fillStyle = 'rgba(11, 16, 33, 0.45)';
+      ctx.fillRect(0, 0, 360, 640);
+    } else {
+      ctx.fillStyle = '#0b1021';
+      ctx.fillRect(0, 0, 360, 640);
+    }
+
+    // Салюты и снег
+    for (const p of this.fireworks) {
+      ctx.fillStyle = p.color;
+      ctx.fillRect(Math.round(p.x), Math.round(p.y), 3, 3);
+    }
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+    for (const s of this.snow) {
+      ctx.fillRect(Math.round(s.x), Math.round(s.y), 2, 2);
+    }
+
+    // Шапка видеозвонка 31 декабря
+    ctx.fillStyle = 'rgba(13, 18, 36, 0.88)';
+    ctx.fillRect(20, 16, 320, 32);
+    ctx.strokeStyle = '#ff7b9c';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(20, 16, 320, 32);
+    ctx.fillStyle = '#ff5978';
+    ctx.fillRect(32, 28, 8, 8);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffd580';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText('Видеозвонок · 31 декабря', 48, 32);
+
+    // Два портрета: Максим и Соня на созвоне
+    ctx.fillStyle = '#1b2640';
+    ctx.fillRect(62, 72, 92, 92);
+    this.assets.drawPortrait(ctx, this.phase === 'wish' ? 'hero_blush' : 'hero_smile', 62, 72, 92, false);
+    ctx.strokeStyle = '#ffd580';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(62, 72, 92, 92);
+
+    ctx.fillStyle = '#1b2640';
+    ctx.fillRect(206, 72, 92, 92);
+    this.assets.drawPortrait(ctx, this.phase === 'wish' ? 'gf_laugh' : 'gf_smile', 206, 72, 92, false);
+    ctx.strokeStyle = '#ff7b9c';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(206, 72, 92, 92);
+
+    // Светящиеся куранты
+    const times = ['23:59:57', '23:59:58', '23:59:59', '00:00:00'];
+    ctx.fillStyle = 'rgba(13, 18, 36, 0.9)';
+    ctx.fillRect(46, 200, 268, 82);
+    ctx.strokeStyle = this.phase === 'wish' ? '#7dff9b' : '#ffd580';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(46, 200, 268, 82);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = this.phase === 'wish' ? '#7dff9b' : '#ffd580';
+    ctx.font = 'bold 28px monospace';
+    ctx.fillText(times[Math.min(3, this.chimes)], 180, 234);
+
+    ctx.fillStyle = '#f4f1ea';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText(
+      this.phase === 'wish' ? 'С Новым годом, любимая! ♥' : 'Бой курантов! Загадаем желание вместе?',
+      180,
+      266
+    );
+
+    if (this.phase === 'countdown') {
+      ctx.fillStyle = 'rgba(196, 59, 87, 0.92)';
+      ctx.fillRect(46, 514, 268, 44);
+      ctx.strokeStyle = '#ffd580';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(46, 514, 268, 44);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 11px monospace';
+      ctx.fillText(`[A] или тап — Удар курантов (${this.chimes}/3)`, 180, 536);
+      return;
+    }
+
+    ctx.fillStyle = '#ffd580';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText('Выбери новогоднее желание:', 180, 318);
+
+    this.wishes.forEach((w, i) => {
+      const y = 342 + i * 64;
+      const sel = this.wishIndex === i;
+      ctx.fillStyle = sel ? 'rgba(41, 67, 110, 0.95)' : 'rgba(20, 31, 56, 0.92)';
+      ctx.fillRect(30, y, 300, 52);
+      ctx.strokeStyle = sel ? '#ffd580' : '#4a648f';
+      ctx.lineWidth = sel ? 2 : 1.5;
+      ctx.strokeRect(30, y, 300, 52);
+
+      ctx.fillStyle = sel ? '#ffd580' : '#f4f1ea';
+      ctx.font = '10px monospace';
+      ctx.fillText(`${sel ? '▶ ' : ''}${w}`, 180, y + 26);
+    });
   }
 }

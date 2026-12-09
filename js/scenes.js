@@ -8,8 +8,10 @@ import {
   SnowmanMinigame,
   SnowflakeCatchMinigame,
   DormFeastMinigame,
-  MoviePickerMinigame
-} from './minigames.js?v=18';
+  MoviePickerMinigame,
+  PackBagMinigame,
+  NewYearCountdownMinigame
+} from './minigames.js?v=19';
 
 export class SceneManager {
   constructor(assets, audio, dialogue, scenesData) {
@@ -44,6 +46,7 @@ export class SceneManager {
     this.coupleAchievementUnlocked = false;
     this.achievementToastTimer = 0;
     this.ch3Done = false;
+    this.newYearWish = '';
 
     this.dormTasks = { clothes: false, lights: false, tea: false };
     this.dormEveningTasks = { feast: false, movie: false };
@@ -108,6 +111,10 @@ export class SceneManager {
   startChapter(chapterId) {
     if (chapterId === 'ending') {
       this.enterEnding();
+      return;
+    }
+    if (chapterId === 'ch3_newyear') {
+      this.startNewYearScene();
       return;
     }
 
@@ -200,6 +207,22 @@ export class SceneManager {
     this.audio.playBgm('bgm_love');
   }
 
+  startNewYearScene() {
+    this.currentChapterId = 'ch3_newyear';
+    this.mode = 'minigame';
+    this.minigameOverlay = false;
+    this.fadeAlpha = 1;
+    this.coupleAchievementUnlocked = true;
+    this.dialogue.active = false;
+    this.audio.playBgm('bgm_love');
+    this.minigame = new NewYearCountdownMinigame(this.assets, this.audio, (wish) => {
+      this.newYearWish = wish || '';
+      this.minigame = null;
+      this.minigameOverlay = false;
+      this.startChapter('ch4_dorm');
+    });
+  }
+
   openTelegramMinigame() {
     this.mode = 'minigame';
     this.minigameOverlay = false;
@@ -281,7 +304,7 @@ export class SceneManager {
 
     if (this.mode === 'ch3_complete') {
       if (this.ch3CompleteTimer >= 1.2) {
-        this.startChapter('ch4_dorm');
+        this.startChapter('ch3_newyear');
       }
       return;
     }
@@ -381,12 +404,31 @@ export class SceneManager {
           [
             {
               speaker: 'Соня',
-              portrait: 'gf_laugh',
-              text: 'Я готова! Пора ехать в ТЦ на встречу с Максимом!'
+              portrait: 'gf_smile',
+              text: 'Наряд готов! Осталось собрать самое нужное в сумочку и можно бежать в ТЦ!'
             }
           ],
           () => {
-            this.startChapter('ch2_mall');
+            this.mode = 'minigame';
+            this.minigameOverlay = true;
+            this.minigame = new PackBagMinigame(this.assets, this.audio, () => {
+              this.minigame = null;
+              this.minigameOverlay = false;
+              this.mode = 'explore';
+              this.audio.playSfx('sfx_heart');
+              this.dialogue.start(
+                [
+                  {
+                    speaker: 'Соня',
+                    portrait: 'gf_laugh',
+                    text: 'Всё в сумочке! Пора ехать в ТЦ на встречу с Максимом!'
+                  }
+                ],
+                () => {
+                  this.startChapter('ch2_mall');
+                }
+              );
+            });
           }
         );
       }
@@ -913,7 +955,7 @@ export class SceneManager {
     if (this.mode === 'ch3_complete') {
       this.ch3CompleteTimer += dt;
       if (this.ch3CompleteTimer >= 1.2 && input.justPressed('action')) {
-        this.startChapter('ch4_dorm');
+        this.startChapter('ch3_newyear');
       }
       return;
     }
@@ -1500,11 +1542,11 @@ export class SceneManager {
 
     ctx.fillStyle = '#cfe2ff';
     ctx.font = '11px monospace';
-    ctx.fillText('Глава 3 пройдена! Впереди 6 января…', 180, 324);
+    ctx.fillText('Глава 3 пройдена! Впереди Новый год…', 180, 324);
 
     ctx.fillStyle = '#7dff9b';
     ctx.font = 'bold 11px monospace';
-    ctx.fillText(this.ch3CompleteTimer >= 1.2 ? '[A] Продолжить · Глава 4 (6 января)' : '…', 180, 354);
+    ctx.fillText(this.ch3CompleteTimer >= 1.2 ? '[A] Продолжить · 31 декабря (Новый год)' : '…', 180, 354);
   }
 
   renderDormFade(ctx) {
