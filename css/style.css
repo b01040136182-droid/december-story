@@ -209,17 +209,6 @@ body {
   margin-top: 2px;
 }
 
-.memories-box {
-  font-size: 10px;
-  color: #f4f1ea;
-  background: #121a30;
-  border: 1px solid #4e6799;
-  border-radius: 4px;
-  padding: 6px 8px;
-  text-align: left;
-  line-height: 1.4;
-}
-
 .pixel-btn {
   background: #2b3759;
   color: #f4f1ea;

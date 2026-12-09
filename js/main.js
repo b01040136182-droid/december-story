@@ -1,8 +1,8 @@
-import { AssetLoader } from './assets.js?v=20';
-import { AudioManager } from './audio.js?v=20';
-import { InputManager } from './input.js?v=20';
-import { DialogueManager } from './dialogue.js?v=20';
-import { SceneManager } from './scenes.js?v=20';
+import { AssetLoader } from './assets.js?v=21';
+import { AudioManager } from './audio.js?v=21';
+import { InputManager } from './input.js?v=21';
+import { DialogueManager } from './dialogue.js?v=21';
+import { SceneManager } from './scenes.js?v=21';
 
 async function bootstrap() {
   const canvas = document.getElementById('game-canvas');
@@ -23,7 +23,7 @@ async function bootstrap() {
 
   const [, scenesResp] = await Promise.all([
     assets.loadAll(),
-    fetch('data/scenes.json?v=20')
+    fetch('data/scenes.json?v=21')
   ]);
   const scenesData = await scenesResp.json();
 
@@ -133,7 +133,6 @@ async function bootstrap() {
   const achModal = document.getElementById('achievements-modal');
   const achProgress = document.getElementById('achievements-progress');
   const achList = document.getElementById('achievements-list');
-  const memoriesChoices = document.getElementById('memories-choices');
   const btnAchievements = document.getElementById('btn-achievements');
   const btnCloseAchievements = document.getElementById('btn-close-achievements');
 
@@ -158,16 +157,6 @@ async function bootstrap() {
       card.appendChild(desc);
       achList.appendChild(card);
     });
-
-    const c = summary.choices;
-    const parts = [];
-    if (c.cocoa) parts.push(`☕ Какао: ${c.cocoa}`);
-    if (c.snowman) parts.push(`⛄ Снеговик: ${c.snowman}`);
-    if (c.wish) parts.push(`✨ Желание: ${c.wish}`);
-    if (c.movie) parts.push(`🎬 Фильм: ${c.movie}`);
-    memoriesChoices.textContent = parts.length > 0
-      ? `Ваши выборы:\n${parts.join(' • ')}`
-      : 'Пройдите мини-игры, чтобы сохранить ваши зимние выборы!';
   }
 
   btnAchievements.addEventListener('click', () => {

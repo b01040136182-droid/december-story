@@ -11,7 +11,7 @@ import {
   MoviePickerMinigame,
   PackBagMinigame,
   NewYearCountdownMinigame
-} from './minigames.js?v=20';
+} from './minigames.js?v=21';
 
 const SAVE_KEY = 'december_story_save_v1';
 const ACHIEVEMENTS_META = [
@@ -1695,15 +1695,9 @@ export class SceneManager {
     ctx.strokeRect(18, 488, 324, 138);
 
     const secrets = this.data.minigames.endingSecrets || [];
-    let defaultMsg = 'Соня, спасибо тебе за тот самый декабрь. Пусть впереди у нас будет ещё много тёплых зимних вечеров ♥';
-    if (this.mallCocoaFlavor || this.chosenMovie) {
-      const cocoaPart = this.mallCocoaFlavor ? `с ${this.mallCocoaFlavor.toLowerCase()}` : 'с горячим какао';
-      const moviePart = this.chosenMovie ? `под «${this.chosenMovie}»` : 'за уютным фильмом';
-      defaultMsg = `Соня, спасибо за наш декабрь ${cocoaPart}, банановые конфетки и вечер ${moviePart} ♥`;
-    }
     const msg = this.endingSecretIndex >= 0 && secrets[this.endingSecretIndex]
       ? secrets[this.endingSecretIndex]
-      : defaultMsg;
+      : 'Соня, спасибо тебе за тот самый декабрь. Пусть впереди у нас будет ещё много тёплых зимних вечеров ♥';
 
     ctx.fillStyle = this.endingSecretIndex >= 0 ? '#ff9eb5' : '#f4f1ea';
     ctx.font = '11px monospace';
