@@ -10,7 +10,7 @@
   <title>Тот самый декабрь — Максим &amp; Соня</title>
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=22">
 </head>
 <body>
   <div id="console-shell">
@@ -28,6 +28,24 @@
 
       <div id="canvas-wrapper">
         <canvas id="game-canvas" width="360" height="640"></canvas>
+
+        <!-- Полупрозрачный сенсорный контроллер поверх экрана -->
+        <div id="controller-pad">
+          <div class="dpad" id="dpad">
+            <button class="dpad-btn dpad-up" data-dir="up" type="button" aria-label="Вверх">▲</button>
+            <button class="dpad-btn dpad-left" data-dir="left" type="button" aria-label="Влево">◀</button>
+            <div class="dpad-center"></div>
+            <button class="dpad-btn dpad-right" data-dir="right" type="button" aria-label="Вправо">▶</button>
+            <button class="dpad-btn dpad-down" data-dir="down" type="button" aria-label="Вниз">▼</button>
+          </div>
+
+          <div class="action-area">
+            <button id="btn-action" class="action-btn" type="button" aria-label="Действие">
+              <span class="action-letter">A</span>
+              <span class="action-label">Действие</span>
+            </button>
+          </div>
+        </div>
 
         <!-- Меню выбора глав -->
         <div id="chapter-modal" class="overlay-modal hidden">
@@ -59,24 +77,6 @@
             <button id="btn-close-achievements" class="pixel-btn" type="button">Закрыть</button>
           </div>
         </div>
-      </div>
-    </div>
-
-    <!-- Нижняя часть (~24%): компактный контроллер с крупными кнопками -->
-    <div id="controller-pad">
-      <div class="dpad" id="dpad">
-        <button class="dpad-btn dpad-up" data-dir="up" type="button" aria-label="Вверх">▲</button>
-        <button class="dpad-btn dpad-left" data-dir="left" type="button" aria-label="Влево">◀</button>
-        <div class="dpad-center"></div>
-        <button class="dpad-btn dpad-right" data-dir="right" type="button" aria-label="Вправо">▶</button>
-        <button class="dpad-btn dpad-down" data-dir="down" type="button" aria-label="Вниз">▼</button>
-      </div>
-
-      <div class="action-area">
-        <button id="btn-action" class="action-btn" type="button" aria-label="Действие">
-          <span class="action-letter">A</span>
-          <span class="action-label">Действие</span>
-        </button>
       </div>
     </div>
   </div>
