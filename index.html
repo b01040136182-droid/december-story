@@ -20,6 +20,7 @@
         <span class="console-brand">ТОТ САМЫЙ ДЕКАБРЬ</span>
         <div class="top-buttons">
           <button id="btn-chapters" class="mini-btn" type="button" aria-label="Меню глав">ГЛАВЫ</button>
+          <button id="btn-achievements" class="mini-btn" type="button" aria-label="Альбом воспоминаний">★</button>
           <button id="btn-music" class="mini-btn" type="button" aria-label="Музыка">МУЗЫКА</button>
           <button id="btn-mute" class="mini-btn" type="button" aria-label="Звук">ЗВУК: ВКЛ</button>
         </div>
@@ -48,6 +49,17 @@
             <button id="btn-close-music" class="pixel-btn" type="button">Закрыть</button>
           </div>
         </div>
+
+        <!-- Альбом воспоминаний и достижений -->
+        <div id="achievements-modal" class="overlay-modal hidden">
+          <div class="modal-box">
+            <h3>Альбом воспоминаний</h3>
+            <div id="achievements-progress" class="music-current">Открыто: 0 / 8</div>
+            <div id="achievements-list"></div>
+            <div id="memories-choices" class="memories-box"></div>
+            <button id="btn-close-achievements" class="pixel-btn" type="button">Закрыть</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -70,6 +82,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/main.js?v=19"></script>
+  <script type="module" src="js/main.js?v=20"></script>
 </body>
 </html>

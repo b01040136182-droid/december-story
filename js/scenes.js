@@ -11,7 +11,19 @@ import {
   MoviePickerMinigame,
   PackBagMinigame,
   NewYearCountdownMinigame
-} from './minigames.js?v=19';
+} from './minigames.js?v=20';
+
+const SAVE_KEY = 'december_story_save_v1';
+const ACHIEVEMENTS_META = [
+  { id: 'first_msg', title: 'Первое сообщение', desc: '3 декабря · Нашлась та самая анкета' },
+  { id: 'bag_packed', title: 'Идеальные сборы', desc: 'Соня собрала сумочку на свидание' },
+  { id: 'cocoa_master', title: 'Мастер какао', desc: 'Приготовил горячий шоколад с маршмеллоу' },
+  { id: 'snow_globe', title: 'Снежный шар', desc: 'Выиграл зимний сувенир в ТЦ' },
+  { id: 'park_magic', title: 'Первый поцелуй ♥', desc: '18 декабря · Под фонарём в парке' },
+  { id: 'official_couple', title: 'Вместе с 28 декабря', desc: 'Официально стали парой ♥' },
+  { id: 'new_year', title: 'Бой курантов', desc: '31 декабря · Загадали новогоднее желание' },
+  { id: 'banana_feast', title: 'Банановые конфетки', desc: '6 января · Оливье, чай и любимые конфетки' }
+];
 
 export class SceneManager {
   constructor(assets, audio, dialogue, scenesData) {
@@ -42,9 +54,12 @@ export class SceneManager {
 
     this.parkTasks = { lantern: false, snowman: false, snowflakes: false };
     this.parkSnowmanStyle = '';
+    this.parkSnowmanTitle = '';
 
     this.coupleAchievementUnlocked = false;
     this.achievementToastTimer = 0;
+    this.achievementToastTitle = '';
+    this.achievements = new Set();
     this.ch3Done = false;
     this.newYearWish = '';
 
@@ -95,6 +110,71 @@ export class SceneManager {
     }));
 
     this.nearbyHotspot = null;
+    this.loadProgress();
+  }
+
+  loadProgress() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed.achievements)) {
+        this.achievements = new Set(parsed.achievements);
+        if (this.achievements.has('official_couple')) {
+          this.coupleAchievementUnlocked = true;
+        }
+      }
+      if (parsed.choices) {
+        this.mallCocoaFlavor = parsed.choices.cocoa || '';
+        this.parkSnowmanTitle = parsed.choices.snowman || '';
+        this.newYearWish = parsed.choices.wish || '';
+        this.chosenMovie = parsed.choices.movie || '';
+      }
+    } catch (_) {
+      // Игнорируем в приватном режиме Safari
+    }
+  }
+
+  saveProgress() {
+    try {
+      const payload = {
+        achievements: Array.from(this.achievements),
+        choices: {
+          cocoa: this.mallCocoaFlavor || '',
+          snowman: this.parkSnowmanTitle || '',
+          wish: this.newYearWish || '',
+          movie: this.chosenMovie || ''
+        }
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+    } catch (_) {
+      // Игнорируем в приватном режиме Safari
+    }
+  }
+
+  unlockAchievement(id) {
+    const meta = ACHIEVEMENTS_META.find((a) => a.id === id);
+    if (!meta) return;
+    const isNew = !this.achievements.has(id);
+    this.achievements.add(id);
+    this.saveProgress();
+    if (isNew) {
+      this.achievementToastTitle = meta.title;
+      this.achievementToastTimer = 4.2;
+    }
+  }
+
+  getMemoriesSummary() {
+    return {
+      achievementsMeta: ACHIEVEMENTS_META,
+      unlockedIds: this.achievements,
+      choices: {
+        cocoa: this.mallCocoaFlavor,
+        snowman: this.parkSnowmanTitle,
+        wish: this.newYearWish,
+        movie: this.chosenMovie
+      }
+    };
   }
 
   getCameraBounds(ch) {
@@ -217,6 +297,7 @@ export class SceneManager {
     this.audio.playBgm('bgm_love');
     this.minigame = new NewYearCountdownMinigame(this.assets, this.audio, (wish) => {
       this.newYearWish = wish || '';
+      this.unlockAchievement('new_year');
       this.minigame = null;
       this.minigameOverlay = false;
       this.startChapter('ch4_dorm');
@@ -232,6 +313,7 @@ export class SceneManager {
       this.data.minigames.telegramBot,
       (sentMsg) => {
         this.firstMessageText = sentMsg;
+        this.unlockAchievement('first_msg');
         this.minigame = null;
         this.startChapter('ch1_girl_room');
       },
@@ -415,6 +497,7 @@ export class SceneManager {
               this.minigame = null;
               this.minigameOverlay = false;
               this.mode = 'explore';
+              this.unlockAchievement('bag_packed');
               this.audio.playSfx('sfx_heart');
               this.dialogue.start(
                 [
@@ -446,6 +529,7 @@ export class SceneManager {
             this.mode = 'explore';
             this.mallTasks.cocoa = true;
             this.mallCocoaFlavor = flavorTitle;
+            this.unlockAchievement('cocoa_master');
             this.audio.playSfx('sfx_heart');
             this.dialogue.start(
               [
@@ -475,6 +559,7 @@ export class SceneManager {
             this.minigameOverlay = false;
             this.mode = 'explore';
             this.mallTasks.gift = true;
+            this.unlockAchievement('snow_globe');
             this.audio.playSfx('sfx_heart');
             this.dialogue.start(
               [
@@ -518,6 +603,8 @@ export class SceneManager {
             this.mode = 'explore';
             this.parkTasks.snowman = true;
             this.parkSnowmanStyle = chosenStyle ? chosenStyle.id : 'scarf';
+            this.parkSnowmanTitle = chosenStyle ? chosenStyle.title : 'Красный шарфик';
+            this.saveProgress();
             this.audio.playSfx('sfx_heart');
             this.dialogue.start(
               [
@@ -709,6 +796,7 @@ export class SceneManager {
             this.minigameOverlay = false;
             this.mode = 'explore';
             this.dormEveningTasks.feast = true;
+            this.unlockAchievement('banana_feast');
             this.audio.playSfx('sfx_heart');
             this.dialogue.start(
               [
@@ -744,6 +832,7 @@ export class SceneManager {
             this.mode = 'explore';
             this.dormEveningTasks.movie = true;
             this.chosenMovie = movieTitle;
+            this.saveProgress();
             this.audio.playSfx('sfx_heart');
             this.dialogue.start(
               [
@@ -830,6 +919,7 @@ export class SceneManager {
               this.minigame = null;
               this.mode = 'explore';
               this.coupleAchievementUnlocked = true;
+              this.unlockAchievement('official_couple');
               this.achievementToastTimer = 5.0;
               this.ch3Done = true;
               this.audio.playBgm('bgm_love');
@@ -893,6 +983,7 @@ export class SceneManager {
               this.minigameOverlay = false;
               this.mode = 'kiss_scene';
               this.kissTimer = 0;
+              this.unlockAchievement('park_magic');
               this.audio.playSfx('sfx_heart');
             }
           );
@@ -1433,7 +1524,7 @@ export class SceneManager {
       ctx.fillText('★ Достижение открыто:', 180, 58);
       ctx.fillStyle = '#ff9eb5';
       ctx.font = 'bold 11px monospace';
-      ctx.fillText('Вместе с 28 декабря ♥', 180, 74);
+      ctx.fillText(this.achievementToastTitle || 'Вместе с 28 декабря ♥', 180, 74);
     }
 
     this.dialogue.render(ctx);
@@ -1604,9 +1695,15 @@ export class SceneManager {
     ctx.strokeRect(18, 488, 324, 138);
 
     const secrets = this.data.minigames.endingSecrets || [];
+    let defaultMsg = 'Соня, спасибо тебе за тот самый декабрь. Пусть впереди у нас будет ещё много тёплых зимних вечеров ♥';
+    if (this.mallCocoaFlavor || this.chosenMovie) {
+      const cocoaPart = this.mallCocoaFlavor ? `с ${this.mallCocoaFlavor.toLowerCase()}` : 'с горячим какао';
+      const moviePart = this.chosenMovie ? `под «${this.chosenMovie}»` : 'за уютным фильмом';
+      defaultMsg = `Соня, спасибо за наш декабрь ${cocoaPart}, банановые конфетки и вечер ${moviePart} ♥`;
+    }
     const msg = this.endingSecretIndex >= 0 && secrets[this.endingSecretIndex]
       ? secrets[this.endingSecretIndex]
-      : 'Соня, спасибо тебе за тот самый декабрь. Пусть впереди у нас будет ещё много тёплых зимних вечеров ♥';
+      : defaultMsg;
 
     ctx.fillStyle = this.endingSecretIndex >= 0 ? '#ff9eb5' : '#f4f1ea';
     ctx.font = '11px monospace';

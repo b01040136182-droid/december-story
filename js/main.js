@@ -1,8 +1,8 @@
-import { AssetLoader } from './assets.js?v=19';
-import { AudioManager } from './audio.js?v=19';
-import { InputManager } from './input.js?v=19';
-import { DialogueManager } from './dialogue.js?v=19';
-import { SceneManager } from './scenes.js?v=19';
+import { AssetLoader } from './assets.js?v=20';
+import { AudioManager } from './audio.js?v=20';
+import { InputManager } from './input.js?v=20';
+import { DialogueManager } from './dialogue.js?v=20';
+import { SceneManager } from './scenes.js?v=20';
 
 async function bootstrap() {
   const canvas = document.getElementById('game-canvas');
@@ -23,7 +23,7 @@ async function bootstrap() {
 
   const [, scenesResp] = await Promise.all([
     assets.loadAll(),
-    fetch('data/scenes.json?v=19')
+    fetch('data/scenes.json?v=20')
   ]);
   const scenesData = await scenesResp.json();
 
@@ -128,6 +128,55 @@ async function bootstrap() {
       audio.loadCustomTrack(file);
       renderMusicList();
     }
+  });
+
+  const achModal = document.getElementById('achievements-modal');
+  const achProgress = document.getElementById('achievements-progress');
+  const achList = document.getElementById('achievements-list');
+  const memoriesChoices = document.getElementById('memories-choices');
+  const btnAchievements = document.getElementById('btn-achievements');
+  const btnCloseAchievements = document.getElementById('btn-close-achievements');
+
+  function renderAchievementsModal() {
+    const summary = scenes.getMemoriesSummary();
+    const total = summary.achievementsMeta.length;
+    const count = summary.unlockedIds.size;
+    achProgress.textContent = `Открыто достижений: ${count} / ${total}`;
+
+    achList.innerHTML = '';
+    summary.achievementsMeta.forEach((a) => {
+      const unlocked = summary.unlockedIds.has(a.id);
+      const card = document.createElement('div');
+      card.className = `ach-item${unlocked ? ' unlocked' : ''}`;
+      const title = document.createElement('div');
+      title.className = 'ach-title';
+      title.textContent = `${unlocked ? '★ ' : '☆ '}${a.title}`;
+      const desc = document.createElement('div');
+      desc.className = 'ach-desc';
+      desc.textContent = unlocked ? a.desc : 'Ещё предстоит открыть…';
+      card.appendChild(title);
+      card.appendChild(desc);
+      achList.appendChild(card);
+    });
+
+    const c = summary.choices;
+    const parts = [];
+    if (c.cocoa) parts.push(`☕ Какао: ${c.cocoa}`);
+    if (c.snowman) parts.push(`⛄ Снеговик: ${c.snowman}`);
+    if (c.wish) parts.push(`✨ Желание: ${c.wish}`);
+    if (c.movie) parts.push(`🎬 Фильм: ${c.movie}`);
+    memoriesChoices.textContent = parts.length > 0
+      ? `Ваши выборы:\n${parts.join(' • ')}`
+      : 'Пройдите мини-игры, чтобы сохранить ваши зимние выборы!';
+  }
+
+  btnAchievements.addEventListener('click', () => {
+    renderAchievementsModal();
+    achModal.classList.remove('hidden');
+  });
+
+  btnCloseAchievements.addEventListener('click', () => {
+    achModal.classList.add('hidden');
   });
 
   canvas.addEventListener('pointerdown', (e) => {
