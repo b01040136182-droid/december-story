@@ -506,9 +506,9 @@ export class CocoaMinigame {
     this.onComplete = onComplete;
 
     this.flavors = [
-      { id: 'classic', title: 'Классический какао', desc: 'Тёплый, густой, как в детстве', color: '#7a4526' },
-      { id: 'caramel', title: 'С солёной карамелью', desc: 'Нежный и сладкий зимний вкус', color: '#a8642d' },
-      { id: 'cinnamon', title: 'С корицей и ванилью', desc: 'Пряный аромат новогодней ярмарки', color: '#8c4b32' }
+      { id: 'classic', title: 'Классический какао', desc: 'Тёплый, густой, как в детстве', color: '#7a4526', mugColor: '#b8324f', mugShade: '#871f37', iconKey: null },
+      { id: 'caramel', title: 'С солёной карамелью', desc: 'Нежный и сладкий зимний вкус', color: '#a8642d', mugColor: '#e6d3b3', mugShade: '#bfa682', iconKey: 'cocoa_caramel' },
+      { id: 'cinnamon', title: 'С корицей и ванилью', desc: 'Пряный аромат новогодней ярмарки', color: '#8c4b32', mugColor: '#256147', mugShade: '#17402e', iconKey: 'cocoa_cinnamon' }
     ];
     this.flavorIndex = 0;
     this.phase = 'flavor'; // 'flavor' | 'marshmallow' | 'done'
@@ -516,13 +516,13 @@ export class CocoaMinigame {
 
     // Мини-игра ловли маршмеллоу в кружку
     this.mugX = 180;
-    this.mugY = 434;
-    this.mugW = 74;
+    this.mugY = 420;
+    this.mugW = 78;
     this.caught = 0;
     this.targetCaught = 3;
 
     this.marshX = 180;
-    this.marshY = 216;
+    this.marshY = 224;
     this.marshDir = 1;
     this.marshSpeed = 165;
     this.dropping = false;
@@ -530,14 +530,16 @@ export class CocoaMinigame {
 
     this.feedback = 'Нажми [A] или тапни — брось маршмеллоу!';
     this.particles = [];
+    this.hearts = [];
     this.doneTimer = 0;
+    this.animTime = 0;
   }
 
   handleTap(cx, cy) {
     if (this.phase === 'flavor') {
       for (let i = 0; i < this.flavors.length; i++) {
-        const y = 204 + i * 94;
-        if (cx >= 34 && cx <= 326 && cy >= y && cy <= y + 78) {
+        const y = 196 + i * 98;
+        if (cx >= 32 && cx <= 328 && cy >= y && cy <= y + 82) {
           this.flavorIndex = i;
           this.confirmFlavor();
           return;
@@ -563,25 +565,38 @@ export class CocoaMinigame {
     this.audio.playSfx('sfx_blip');
   }
 
-  spawnParticles(x, y) {
-    for (let i = 0; i < 8; i++) {
+  spawnParticles(x, y, liquidColor) {
+    for (let i = 0; i < 10; i++) {
       this.particles.push({
-        x: x + (Math.random() - 0.5) * 28,
-        y: y - 6,
-        vy: -25 - Math.random() * 30,
-        vx: (Math.random() - 0.5) * 34,
-        life: 0.7 + Math.random() * 0.3
+        x: x + (Math.random() - 0.5) * 32,
+        y: y - 4,
+        vy: -35 - Math.random() * 45,
+        vx: (Math.random() - 0.5) * 54,
+        color: i % 2 === 0 ? '#ffd580' : liquidColor || '#fff5f8',
+        size: i % 3 === 0 ? 4 : 3,
+        life: 0.65 + Math.random() * 0.35
       });
     }
+    this.hearts.push({ x: x - 11, y: y - 16, vy: -26, life: 1.0 });
   }
 
   update(dt, input) {
+    this.animTime += dt;
+
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
       p.x += p.vx * dt;
       p.y += p.vy * dt;
+      p.vy += 90 * dt;
       p.life -= dt;
       if (p.life <= 0) this.particles.splice(i, 1);
+    }
+
+    for (let i = this.hearts.length - 1; i >= 0; i--) {
+      const h = this.hearts[i];
+      h.y += h.vy * dt;
+      h.life -= dt;
+      if (h.life <= 0) this.hearts.splice(i, 1);
     }
 
     if (this.phase === 'flavor') {
@@ -615,13 +630,13 @@ export class CocoaMinigame {
         this.marshY += this.dropVy * dt;
 
         // Проверка попадания в кружку
-        if (this.marshY >= this.mugY - 12 && this.marshY <= this.mugY + 20) {
+        if (this.marshY >= this.mugY - 10 && this.marshY <= this.mugY + 22) {
           if (Math.abs(this.marshX - this.mugX) <= this.mugW / 2 - 4) {
             this.caught++;
             this.dropping = false;
-            this.marshY = 216;
+            this.marshY = 224;
             this.audio.playSfx('sfx_heart');
-            this.spawnParticles(this.mugX, this.mugY - 10);
+            this.spawnParticles(this.mugX, this.mugY - 6, this.chosenFlavor.color);
             if (this.caught >= this.targetCaught) {
               this.phase = 'done';
               this.doneTimer = 0;
@@ -633,9 +648,9 @@ export class CocoaMinigame {
           }
         }
 
-        if (this.marshY > 500) {
+        if (this.marshY > 474) {
           this.dropping = false;
-          this.marshY = 216;
+          this.marshY = 224;
           this.audio.playSfx('sfx_blip');
           this.feedback = 'Ой, мимо! Пробуем ещё разок :)';
         }
@@ -651,122 +666,315 @@ export class CocoaMinigame {
     }
   }
 
+  drawClassicCocoaIcon(ctx, x, y, size) {
+    // Тёплый деревянный и боке-фон в точности в стиле остальных иконок
+    ctx.fillStyle = '#2d1c16';
+    ctx.fillRect(x, y, size, size);
+    ctx.fillStyle = '#4a2b1d';
+    ctx.fillRect(x, y + Math.round(size * 0.65), size, Math.round(size * 0.35));
+
+    // Огоньки боке
+    const lights = [
+      [0.2, 0.22], [0.46, 0.14], [0.78, 0.2], [0.85, 0.42]
+    ];
+    lights.forEach(([lx, ly]) => {
+      ctx.fillStyle = 'rgba(255, 200, 95, 0.35)';
+      ctx.fillRect(x + Math.round(lx * size) - 3, y + Math.round(ly * size) - 3, 7, 7);
+      ctx.fillStyle = '#ffe28a';
+      ctx.fillRect(x + Math.round(lx * size) - 1, y + Math.round(ly * size) - 1, 3, 3);
+    });
+
+    // Пар
+    ctx.fillStyle = 'rgba(255, 245, 235, 0.55)';
+    ctx.fillRect(x + Math.round(size * 0.42), y + Math.round(size * 0.14), 3, 8);
+    ctx.fillRect(x + Math.round(size * 0.56), y + Math.round(size * 0.18), 3, 7);
+
+    // Красная кружка
+    const mx = x + Math.round(size * 0.22);
+    const my = y + Math.round(size * 0.40);
+    const mw = Math.round(size * 0.48);
+    const mh = Math.round(size * 0.44);
+    ctx.fillStyle = '#b8324f';
+    ctx.fillRect(mx, my, mw, mh);
+    ctx.fillStyle = '#871f37';
+    ctx.fillRect(mx + Math.round(mw * 0.68), my, Math.round(mw * 0.32), mh);
+    ctx.fillStyle = '#de5b76';
+    ctx.fillRect(mx + 3, my + 4, 4, mh - 8);
+    // Ручка
+    ctx.strokeStyle = '#b8324f';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(mx + mw, my + 5, 7, mh - 12);
+    // Ободок и какао
+    ctx.fillStyle = '#f5ebd9';
+    ctx.fillRect(mx - 1, my - 2, mw + 2, 4);
+    ctx.fillStyle = '#5c2e14';
+    ctx.fillRect(mx + 2, my + 2, mw - 4, 5);
+    // Маршмеллоу сверху
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(mx + 5, my - 5, 7, 6);
+    ctx.fillRect(mx + 14, my - 6, 7, 7);
+    ctx.fillStyle = '#ffd1dc';
+    ctx.fillRect(mx + 5, my, 7, 1);
+    ctx.fillRect(mx + 14, my, 7, 1);
+  }
+
+  drawPixelMarshmallow(ctx, cx, cy, w = 22, h = 16) {
+    const x = Math.round(cx - w / 2);
+    const y = Math.round(cy - h / 2);
+    // Мягкая обводка
+    ctx.fillStyle = '#3b2436';
+    ctx.fillRect(x + 2, y - 1, w - 4, 1);
+    ctx.fillRect(x + 2, y + h, w - 4, 1);
+    ctx.fillRect(x - 1, y + 2, 1, h - 4);
+    ctx.fillRect(x + w, y + 2, 1, h - 4);
+    // Основа
+    ctx.fillStyle = '#fff9fb';
+    ctx.fillRect(x, y, w, h);
+    // Верхний блик
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x + 3, y + 2, w - 6, 4);
+    // Нижняя розовато-кремовая тень
+    ctx.fillStyle = '#f5d0dc';
+    ctx.fillRect(x + 1, y + h - 4, w - 2, 4);
+    ctx.fillStyle = '#e3b1c3';
+    ctx.fillRect(x + w - 4, y + 3, 3, h - 6);
+  }
+
+  drawKioskBackdrop(ctx, bx, by, bw, bh) {
+    // Уютный тёмно-синий + янтарный фон вечернего киоска
+    const grad = ctx.createLinearGradient(0, by, 0, by + bh);
+    grad.addColorStop(0, '#121933');
+    grad.addColorStop(0.58, '#262038');
+    grad.addColorStop(1, '#3b261d');
+    ctx.fillStyle = grad;
+    ctx.fillRect(bx, by, bw, bh);
+
+    // Огоньки боке на фоне
+    const bokeh = [
+      [34, 48, 9, 0.16], [92, 72, 12, 0.14], [210, 56, 10, 0.16],
+      [252, 88, 8, 0.18], [58, 146, 11, 0.12], [234, 158, 12, 0.13]
+    ];
+    bokeh.forEach(([ox, oy, r, a]) => {
+      ctx.fillStyle = `rgba(255, 198, 92, ${a})`;
+      ctx.fillRect(bx + ox - r, by + oy - r, r * 2, r * 2);
+      ctx.fillStyle = `rgba(255, 232, 168, ${a * 1.4})`;
+      ctx.fillRect(bx + ox - 3, by + oy - 3, 6, 6);
+    });
+
+    // Еловая гирлянда сверху с лампочками
+    ctx.fillStyle = '#1b4730';
+    ctx.fillRect(bx, by, bw, 12);
+    ctx.fillStyle = '#256142';
+    for (let gx = bx + 4; gx < bx + bw - 8; gx += 16) {
+      ctx.fillRect(gx, by + 10, 12, 5);
+    }
+    for (let lx = bx + 12; lx < bx + bw - 8; lx += 28) {
+      const pulse = 0.65 + 0.35 * Math.sin(this.animTime * 3.5 + lx);
+      ctx.fillStyle = `rgba(255, 213, 128, ${pulse})`;
+      ctx.fillRect(lx, by + 12, 5, 5);
+    }
+
+    // Деревянный прилавок снизу
+    const counterY = by + bh - 38;
+    ctx.fillStyle = '#6b3e24';
+    ctx.fillRect(bx, counterY, bw, 38);
+    ctx.fillStyle = '#8c5432';
+    ctx.fillRect(bx, counterY, bw, 6);
+    ctx.fillStyle = '#4a2917';
+    ctx.fillRect(bx, counterY + 18, bw, 2);
+    ctx.fillRect(bx, counterY + 30, bw, 2);
+  }
+
+  drawPixelMug(ctx, cx, my, mw, aligned) {
+    const mx = Math.round(cx - mw / 2);
+    const mh = 46;
+    const fl = this.chosenFlavor;
+
+    // Тень на деревянной стойке
+    ctx.fillStyle = 'rgba(20, 10, 8, 0.45)';
+    ctx.fillRect(mx + 4, my + mh - 2, mw + 6, 6);
+
+    // Изогнутая ручка
+    ctx.fillStyle = fl.mugShade;
+    ctx.fillRect(mx + mw, my + 11, 13, 24);
+    ctx.fillStyle = fl.mugColor;
+    ctx.fillRect(mx + mw, my + 12, 11, 20);
+    ctx.fillStyle = '#3b261d';
+    ctx.fillRect(mx + mw + 2, my + 17, 5, 10);
+
+    // Основное тело кружки
+    ctx.fillStyle = fl.mugColor;
+    ctx.fillRect(mx, my + 2, mw, mh - 4);
+    ctx.fillRect(mx + 3, my + mh - 2, mw - 6, 2);
+
+    // Тень справа и блик слева
+    ctx.fillStyle = fl.mugShade;
+    ctx.fillRect(mx + mw - 14, my + 2, 14, mh - 4);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+    ctx.fillRect(mx + 6, my + 12, 5, mh - 20);
+
+    // Слой какао + пенка на ободке
+    ctx.fillStyle = aligned ? '#ffd580' : '#f5ebd9';
+    ctx.fillRect(mx - 1, my, mw + 2, 4);
+    ctx.fillStyle = fl.color;
+    ctx.fillRect(mx + 4, my + 4, mw - 8, 8);
+    ctx.fillStyle = 'rgba(255, 245, 232, 0.45)';
+    ctx.fillRect(mx + 10, my + 6, 18, 2);
+
+    // Маленькое сердечко на кружке
+    ctx.fillStyle = '#ffd580';
+    ctx.fillRect(mx + Math.round(mw / 2) - 4, my + 23, 3, 3);
+    ctx.fillRect(mx + Math.round(mw / 2) + 1, my + 23, 3, 3);
+    ctx.fillRect(mx + Math.round(mw / 2) - 3, my + 26, 6, 3);
+    ctx.fillRect(mx + Math.round(mw / 2) - 1, my + 29, 2, 2);
+
+    // Пойманные маршмеллоу в кружке
+    for (let i = 0; i < this.caught; i++) {
+      this.drawPixelMarshmallow(ctx, mx + 17 + i * 21, my + 2, 16, 11);
+    }
+
+    // Лёгкий поднимающийся пар
+    for (let s = 0; s < 3; s++) {
+      const phase = (this.animTime * 1.4 + s * 0.35) % 1;
+      const sx = mx + 16 + s * 22 + Math.sin(this.animTime * 3 + s) * 3;
+      const sy = my - 8 - phase * 22;
+      const alpha = (1 - phase) * 0.42;
+      ctx.fillStyle = `rgba(255, 248, 240, ${alpha})`;
+      ctx.fillRect(Math.round(sx), Math.round(sy), 4, 6);
+    }
+  }
+
   render(ctx) {
-    ctx.fillStyle = 'rgba(11, 16, 33, 0.86)';
+    ctx.fillStyle = 'rgba(11, 16, 33, 0.88)';
     ctx.fillRect(0, 0, 360, 640);
 
-    ctx.fillStyle = '#182442';
-    ctx.fillRect(20, 88, 320, 464);
+    // Внешняя праздничная панель
+    ctx.fillStyle = '#151d36';
+    ctx.fillRect(18, 84, 324, 472);
     ctx.strokeStyle = '#ffd580';
     ctx.lineWidth = 2;
-    ctx.strokeRect(20, 88, 320, 464);
+    ctx.strokeRect(18, 84, 324, 472);
+    ctx.strokeStyle = '#4e6799';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(23, 89, 314, 462);
 
-    ctx.textAlign = 'center';
+    // Шапка с иконкой кружки вместо эмодзи
+    this.drawClassicCocoaIcon(ctx, 36, 102, 24);
+    ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#ffd580';
-    ctx.font = 'bold 14px monospace';
-    ctx.fillText('☕ Горячий шоколад для Сони', 180, 118);
+    ctx.font = 'bold 13px monospace';
+    ctx.fillText('Горячий шоколад для Сони', 68, 114);
 
     if (this.phase === 'flavor') {
+      ctx.textAlign = 'center';
       ctx.fillStyle = '#cfe2ff';
       ctx.font = '11px monospace';
       ctx.fillText('Выбери вкус напитка:', 180, 152);
 
       this.flavors.forEach((fl, i) => {
-        const y = 204 + i * 94;
+        const y = 196 + i * 98;
         const sel = this.flavorIndex === i;
-        ctx.fillStyle = sel ? '#29436e' : '#1b2947';
-        ctx.fillRect(34, y, 292, 78);
-        ctx.strokeStyle = sel ? '#ffd580' : '#4a628a';
+        ctx.fillStyle = sel ? '#243a63' : '#1a2542';
+        ctx.fillRect(32, y, 296, 82);
+        ctx.strokeStyle = sel ? '#ffd580' : '#435a85';
         ctx.lineWidth = sel ? 2.5 : 1.5;
-        ctx.strokeRect(34, y, 292, 78);
+        ctx.strokeRect(32, y, 296, 82);
 
-        // Иконка кружки
-        ctx.fillStyle = fl.color;
-        ctx.fillRect(48, y + 20, 28, 32);
-        ctx.strokeStyle = '#f4f1ea';
+        // Рамка иконки 56x56
+        const ix = 44;
+        const iy = y + 13;
+        const isize = 56;
+        const iconImg = fl.iconKey ? this.assets.getImage(fl.iconKey) : null;
+        if (iconImg) {
+          ctx.drawImage(iconImg, ix, iy, isize, isize);
+        } else {
+          this.drawClassicCocoaIcon(ctx, ix, iy, isize);
+        }
+        ctx.strokeStyle = sel ? '#ffd580' : '#738cb8';
         ctx.lineWidth = 2;
-        ctx.strokeRect(48, y + 20, 28, 32);
+        ctx.strokeRect(ix, iy, isize, isize);
 
         ctx.textAlign = 'left';
-        ctx.fillStyle = '#ffd580';
+        ctx.fillStyle = sel ? '#ffd580' : '#f4e3b8';
         ctx.font = 'bold 12px monospace';
-        ctx.fillText(fl.title, 90, y + 28);
+        ctx.fillText(`${sel ? '▶ ' : ''}${fl.title}`, 112, y + 30);
 
-        ctx.fillStyle = '#eaf0fa';
+        ctx.fillStyle = '#dce6f7';
         ctx.font = '10px monospace';
-        ctx.fillText(fl.desc, 90, y + 50);
+        ctx.fillText(fl.desc, 112, y + 52);
       });
 
       ctx.textAlign = 'center';
       ctx.fillStyle = '#ffd580';
       ctx.font = 'bold 11px monospace';
-      ctx.fillText('[A] или тап — Выбрать', 180, 514);
+      ctx.fillText('[A] или тап — Выбрать', 180, 522);
       return;
     }
 
     // Фаза ловли маршмеллоу
+    ctx.textAlign = 'center';
     ctx.fillStyle = '#cfe2ff';
     ctx.font = '11px monospace';
-    ctx.fillText(`Вкус: ${this.chosenFlavor.title}`, 180, 146);
+    ctx.fillText(`Вкус: ${this.chosenFlavor.title}`, 180, 144);
 
-    let dots = '';
-    for (let i = 0; i < this.targetCaught; i++) {
-      dots += i < this.caught ? '● ' : '○ ';
-    }
+    // Прогресс-иконки маршмеллоу вместо ○ ○ ○
     ctx.fillStyle = '#ff9eb5';
-    ctx.font = 'bold 13px monospace';
-    ctx.fillText(`Маршмеллоу: ${dots.trim()}`, 180, 174);
-
-    // Зона падения
-    ctx.fillStyle = '#111a30';
-    ctx.fillRect(38, 194, 284, 290);
-    ctx.strokeStyle = '#3f5685';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(38, 194, 284, 290);
-
-    // Пунктирная направляющая
-    ctx.fillStyle = 'rgba(255, 213, 128, 0.14)';
-    ctx.fillRect(this.mugX - this.mugW / 2, 200, this.mugW, 240);
-
-    // Кружка внизу
-    const mx = this.mugX - this.mugW / 2;
-    const my = this.mugY;
-    ctx.fillStyle = '#c43b57';
-    ctx.fillRect(mx, my, this.mugW, 44);
-    ctx.strokeStyle = '#f4f1ea';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(mx, my, this.mugW, 44);
-    // Ручка кружки
-    ctx.strokeRect(mx + this.mugW, my + 10, 12, 22);
-    // Жидкость какао
-    ctx.fillStyle = this.chosenFlavor.color;
-    ctx.fillRect(mx + 4, my + 4, this.mugW - 8, 10);
-
-    // Пойманные маршмеллоу в кружке
-    for (let i = 0; i < this.caught; i++) {
-      ctx.fillStyle = '#fff5f8';
-      ctx.fillRect(mx + 12 + i * 18, my - 4, 14, 10);
+    ctx.font = 'bold 11px monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText('Маршмеллоу:', 170, 172);
+    for (let i = 0; i < this.targetCaught; i++) {
+      const mx = 188 + i * 24;
+      if (i < this.caught) {
+        this.drawPixelMarshmallow(ctx, mx, 172, 16, 12);
+      } else {
+        ctx.strokeStyle = '#6f85b0';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(mx - 8, 166, 16, 12);
+      }
     }
+
+    // Уютный фон киоска
+    const bx = 38;
+    const by = 194;
+    const bw = 284;
+    const bh = 290;
+    this.drawKioskBackdrop(ctx, bx, by, bw, bh);
+    ctx.strokeStyle = '#4f6999';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(bx, by, bw, bh);
+
+    // Тонкая пунктирная линия сброса прямо под маршмеллоу
+    const aligned = Math.abs(this.marshX - this.mugX) <= this.mugW / 2 - 4;
+    if (this.phase === 'marshmallow') {
+      ctx.fillStyle = aligned ? 'rgba(255, 213, 128, 0.55)' : 'rgba(255, 236, 200, 0.22)';
+      for (let dy = Math.round(this.marshY + 14); dy < this.mugY - 4; dy += 12) {
+        ctx.fillRect(Math.round(this.marshX - 1), dy, 2, 5);
+      }
+    }
+
+    // Детальная кружка на прилавке
+    this.drawPixelMug(ctx, this.mugX, this.mugY, this.mugW, aligned);
 
     // Движущийся/падающий маршмеллоу
     if (this.phase === 'marshmallow') {
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(Math.round(this.marshX - 11), Math.round(this.marshY - 9), 22, 18);
-      ctx.strokeStyle = '#ff9eb5';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(Math.round(this.marshX - 11), Math.round(this.marshY - 9), 22, 18);
+      const bob = this.dropping ? 0 : Math.sin(this.animTime * 5) * 2;
+      this.drawPixelMarshmallow(ctx, this.marshX, this.marshY + bob, 22, 16);
     }
 
-    // Частицы
+    // Частицы и всплывающие сердечки
     for (const p of this.particles) {
-      ctx.fillStyle = '#ffd580';
-      ctx.fillRect(Math.round(p.x), Math.round(p.y), 4, 4);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+    }
+    for (const h of this.hearts) {
+      this.assets.drawIcon(ctx, 1, 0, h.x, h.y, 22, 22);
     }
 
-    ctx.fillStyle = '#f4f1ea';
-    ctx.font = '11px monospace';
-    ctx.fillText(this.feedback, 180, 514);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = this.phase === 'done' ? '#7dff9b' : '#f4f1ea';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText(this.feedback, 180, 518);
   }
 }
 

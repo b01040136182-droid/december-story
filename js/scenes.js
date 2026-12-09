@@ -4,7 +4,7 @@ import {
   CocoaMinigame,
   GiftMemoryMinigame,
   ConfessionChatMinigame
-} from './minigames.js?v=8';
+} from './minigames.js?v=9';
 
 export class SceneManager {
   constructor(assets, audio, dialogue, scenesData) {
