@@ -5,7 +5,7 @@ import {
   GiftMemoryMinigame,
   ConfessionChatMinigame,
   TidyRoomMinigame
-} from './minigames.js?v=13';
+} from './minigames.js?v=14';
 
 export class SceneManager {
   constructor(assets, audio, dialogue, scenesData) {
@@ -48,13 +48,19 @@ export class SceneManager {
     this.endingSecretIndex = -1;
     this.endingHeartPulse = 0;
 
+    this.animTime = 0;
+    this.fadeAlpha = 0;
+
     this.player = {
       x: 146,
       y: 414,
       w: 76,
       h: 92,
       facingLeft: false,
-      speed: 115
+      speed: 115,
+      isMoving: false,
+      animTimer: 0,
+      blinkTimer: 2.8
     };
 
     this.follower = {
@@ -63,7 +69,10 @@ export class SceneManager {
       y: 470,
       w: 74,
       h: 90,
-      facingLeft: false
+      facingLeft: false,
+      isMoving: false,
+      animTimer: 0,
+      blinkTimer: 3.4
     };
 
     this.snowflakes = Array.from({ length: 48 }, () => ({
@@ -100,11 +109,16 @@ export class SceneManager {
     this.player.x = ch.spawn.x;
     this.player.y = ch.spawn.y;
     this.player.facingLeft = false;
+    this.player.isMoving = false;
+    this.player.animTimer = 0;
 
     this.follower.active = Boolean(ch.follower);
     this.follower.x = Math.max(24, ch.spawn.x - 42);
     this.follower.y = ch.spawn.y;
     this.follower.facingLeft = false;
+    this.follower.isMoving = false;
+    this.follower.animTimer = 0;
+    this.fadeAlpha = 1;
 
     const cam = this.getCameraBounds(ch);
     this.worldW = cam.worldW;
@@ -151,6 +165,7 @@ export class SceneManager {
 
   enterExplore(ch) {
     this.mode = 'explore';
+    this.fadeAlpha = 0.85;
     if (ch.introDialogue && ch.introDialogue.length > 0) {
       this.dialogue.start(ch.introDialogue, null, Boolean(ch.isWinter));
     }
@@ -159,6 +174,7 @@ export class SceneManager {
   enterEnding() {
     this.currentChapterId = 'ending';
     this.mode = 'ending';
+    this.fadeAlpha = 1;
     this.endingTimer = 0;
     this.endingSecretIndex = -1;
     this.endingHeartPulse = 0;
@@ -663,6 +679,11 @@ export class SceneManager {
   }
 
   update(dt, input) {
+    this.animTime += dt;
+    if (this.fadeAlpha > 0) {
+      this.fadeAlpha = Math.max(0, this.fadeAlpha - dt * 2.4);
+    }
+
     if (this.photoFlashTimer > 0) {
       this.photoFlashTimer = Math.max(0, this.photoFlashTimer - dt);
     }
@@ -736,6 +757,8 @@ export class SceneManager {
     }
 
     if (this.dialogue.active) {
+      this.player.isMoving = false;
+      this.follower.isMoving = false;
       this.dialogue.update(dt, input);
       return;
     }
@@ -751,8 +774,57 @@ export class SceneManager {
       if (this.follower.active) {
         this.updateFollower(dt);
       }
+      this.updateEntityAnim(this.player, dt);
+      if (this.follower.active) {
+        this.updateEntityAnim(this.follower, dt);
+      }
       this.checkHotspots(input);
+    } else {
+      this.player.isMoving = false;
+      this.follower.isMoving = false;
     }
+  }
+
+  updateEntityAnim(entity, dt) {
+    if (entity.isMoving) {
+      entity.animTimer += dt;
+    } else {
+      entity.animTimer = 0;
+      entity.blinkTimer -= dt;
+      if (entity.blinkTimer <= 0) {
+        entity.blinkTimer = 3.2 + Math.random() * 1.6;
+      }
+    }
+  }
+
+  getSpriteFrame(entity, role) {
+    if (this.mode === 'kiss_scene') {
+      return { row: 4, col: 2 + (Math.floor(this.kissTimer * 2.5) % 3) };
+    }
+    if (this.dialogue.active && this.dialogue.lines[this.dialogue.index]) {
+      const line = this.dialogue.lines[this.dialogue.index];
+      const isSpeaker =
+        (role === 'boy' && line.speaker === 'Максим') ||
+        (role === 'girl' && line.speaker === 'Соня');
+      if (isSpeaker) {
+        const p = line.portrait || '';
+        if (p.includes('surprised') || p.includes('nervous')) {
+          return { row: 3, col: 1 + (Math.floor(this.animTime * 5) % 4) };
+        }
+        if (p.includes('blush') || p.includes('laugh')) {
+          return { row: 4, col: 2 + (Math.floor(this.animTime * 4) % 3) };
+        }
+        return { row: 2, col: 3 + (Math.floor(this.animTime * 5) % 3) };
+      }
+    }
+    if (entity.isMoving) {
+      return { row: 1, col: Math.floor(entity.animTimer * 10) % 8 };
+    }
+    if (entity.blinkTimer <= 0.24) {
+      const idx = Math.min(2, Math.floor((0.24 - entity.blinkTimer) / 0.08));
+      return { row: 0, col: [2, 3, 4][idx] };
+    }
+    return { row: 0, col: 0 };
   }
 
   updateFollower(dt) {
@@ -761,12 +833,15 @@ export class SceneManager {
     const dist = Math.hypot(dx, dy);
 
     if (dist > 44) {
+      this.follower.isMoving = true;
       const speed = 102;
       this.follower.x += (dx / dist) * speed * dt;
       this.follower.y += (dy / dist) * speed * dt;
       if (Math.abs(dx) > 4) {
         this.follower.facingLeft = dx < 0;
       }
+    } else {
+      this.follower.isMoving = false;
     }
   }
 
@@ -802,6 +877,8 @@ export class SceneManager {
         dy *= 0.7071;
       }
       const ch = this.data.chapters[this.currentChapterId];
+      const prevX = this.player.x;
+      const prevY = this.player.y;
       const nextX = this.player.x + dx * this.player.speed * dt;
       const nextY = this.player.y + dy * this.player.speed * dt;
 
@@ -811,6 +888,9 @@ export class SceneManager {
       if (this.canStandAt(this.player.x, nextY, ch)) {
         this.player.y = nextY;
       }
+      this.player.isMoving = Math.abs(this.player.x - prevX) > 0.05 || Math.abs(this.player.y - prevY) > 0.05;
+    } else {
+      this.player.isMoving = false;
     }
   }
 
@@ -866,6 +946,17 @@ export class SceneManager {
     if (this.mode === 'title') {
       const titleBg = this.assets.getImage('bg_title');
       if (titleBg) ctx.drawImage(titleBg, 0, 0, 360, 640);
+      const pulse = 0.65 + 0.35 * Math.sin(this.animTime * 3.5);
+      ctx.fillStyle = `rgba(13, 18, 36, 0.85)`;
+      ctx.fillRect(36, 566, 288, 38);
+      ctx.strokeStyle = `rgba(255, 213, 128, ${pulse})`;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(36, 566, 288, 38);
+      ctx.fillStyle = `rgba(255, 213, 128, ${pulse})`;
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('[A] или тап — Начать историю ♥', 180, 585);
       return;
     }
 
@@ -911,18 +1002,24 @@ export class SceneManager {
       });
     }
 
+    // Мерцающие огоньки на ёлке в ТЦ и гирляндах в комнатах
+    this.renderAmbientLights(ctx);
+
     // Иконки интерактивных точек (только в режиме explore)
     if (this.mode === 'explore') {
+      let iconIdx = 0;
       for (const hs of this.getActiveHotspots(ch)) {
         if (hs.icon) {
           if (hs.prepTask && this.girlPrepTasks[hs.prepTask]) continue;
           if (hs.mallTask && this.mallTasks[hs.mallTask]) continue;
           if (hs.dormTask && this.dormTasks[hs.dormTask]) continue;
           const ix = hs.iconX ?? hs.x;
-          const iy = hs.iconY ?? hs.y - 46;
+          const bob = Math.sin(this.animTime * 3.8 + iconIdx * 1.1) * 3;
+          const iy = (hs.iconY ?? hs.y - 46) + bob;
           const isNear = this.nearbyHotspot && this.nearbyHotspot.id === hs.id;
-          const size = isNear ? 34 : 28;
+          const size = isNear ? Math.round(33 + Math.sin(this.animTime * 7) * 2) : 28;
           this.assets.drawIcon(ctx, hs.icon.col, hs.icon.row, ix - size / 2, iy - size / 2, size, size);
+          iconIdx++;
         }
       }
     }
@@ -930,18 +1027,20 @@ export class SceneManager {
     // Отрисовка персонажей (с Y-сортировкой, если есть спутник Соня)
     const sheetKey = ch.playerSheet || (ch.isWinter ? 'boy_winter' : 'boy_indoor');
     const followerSheet = ch.followerSheet || 'girl_winter';
-    const emotionRow = this.mode === 'kiss_scene' ? 4 : 0;
+    const playerRole = (this.currentChapterId === 'ch1_girl_room' || this.currentChapterId === 'ch3_girl_room') ? 'girl' : 'boy';
+    const pFrame = this.getSpriteFrame(this.player, playerRole);
+    const fFrame = this.getSpriteFrame(this.follower, 'girl');
 
     if (this.follower.active) {
       if (this.follower.y < this.player.y) {
-        this.assets.drawSprite(ctx, followerSheet, 0, emotionRow, this.follower.x, this.follower.y, this.follower.w, this.follower.h, this.follower.facingLeft);
-        this.assets.drawSprite(ctx, sheetKey, 0, emotionRow, this.player.x, this.player.y, this.player.w, this.player.h, this.player.facingLeft);
+        this.assets.drawSprite(ctx, followerSheet, fFrame.col, fFrame.row, this.follower.x, this.follower.y, this.follower.w, this.follower.h, this.follower.facingLeft);
+        this.assets.drawSprite(ctx, sheetKey, pFrame.col, pFrame.row, this.player.x, this.player.y, this.player.w, this.player.h, this.player.facingLeft);
       } else {
-        this.assets.drawSprite(ctx, sheetKey, 0, emotionRow, this.player.x, this.player.y, this.player.w, this.player.h, this.player.facingLeft);
-        this.assets.drawSprite(ctx, followerSheet, 0, emotionRow, this.follower.x, this.follower.y, this.follower.w, this.follower.h, this.follower.facingLeft);
+        this.assets.drawSprite(ctx, sheetKey, pFrame.col, pFrame.row, this.player.x, this.player.y, this.player.w, this.player.h, this.player.facingLeft);
+        this.assets.drawSprite(ctx, followerSheet, fFrame.col, fFrame.row, this.follower.x, this.follower.y, this.follower.w, this.follower.h, this.follower.facingLeft);
       }
     } else {
-      this.assets.drawSprite(ctx, sheetKey, 0, 0, this.player.x, this.player.y, this.player.w, this.player.h, this.player.facingLeft);
+      this.assets.drawSprite(ctx, sheetKey, pFrame.col, pFrame.row, this.player.x, this.player.y, this.player.w, this.player.h, this.player.facingLeft);
     }
 
     // Подсказка [A] над головой персонажа
@@ -1075,6 +1174,42 @@ export class SceneManager {
     }
 
     this.dialogue.render(ctx);
+
+    if (this.fadeAlpha > 0) {
+      ctx.fillStyle = `rgba(11, 16, 33, ${this.fadeAlpha})`;
+      ctx.fillRect(0, 0, 360, 640);
+    }
+  }
+
+  renderAmbientLights(ctx) {
+    let pts = null;
+    if (this.currentChapterId === 'ch2_mall') {
+      pts = [
+        [225, 300], [214, 340], [238, 355], [202, 390], [248, 398],
+        [192, 435], [225, 425], [258, 440], [205, 472], [244, 470]
+      ];
+    } else if (
+      this.currentChapterId === 'ch1' ||
+      this.currentChapterId === 'ch3_boy_room' ||
+      (this.currentChapterId === 'ch4_dorm' && this.dormTasks.lights)
+    ) {
+      pts = [
+        [82, 232], [116, 224], [152, 232], [190, 226], [228, 228], [268, 224], [306, 214]
+      ];
+    } else if (this.currentChapterId === 'ch1_girl_room' || this.currentChapterId === 'ch3_girl_room') {
+      pts = [
+        [52, 222], [94, 214], [136, 222], [182, 214], [226, 222], [272, 216], [312, 224]
+      ];
+    }
+    if (!pts) return;
+
+    pts.forEach(([lx, ly], i) => {
+      const glow = 0.28 + 0.48 * Math.max(0, Math.sin(this.animTime * 3.2 + i * 1.4));
+      ctx.fillStyle = `rgba(255, 224, 130, ${glow})`;
+      ctx.fillRect(lx - 2, ly - 2, 4, 4);
+      ctx.fillStyle = `rgba(255, 250, 220, ${glow * 0.9})`;
+      ctx.fillRect(lx - 1, ly - 1, 2, 2);
+    });
   }
 
   renderIntro(ctx) {

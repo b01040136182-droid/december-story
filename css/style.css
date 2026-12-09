@@ -144,10 +144,34 @@ body {
   color: #ffd580;
 }
 
-#chapter-list {
+#chapter-list,
+#music-list {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.music-current {
+  font-size: 11px;
+  color: #7dff9b;
+  background: #101628;
+  border: 1px solid #3c4f80;
+  border-radius: 4px;
+  padding: 5px 8px;
+  word-break: break-word;
+}
+
+.pixel-btn.active-track {
+  border-color: #ffd580;
+  color: #ffd580;
+  background: #2e3e69;
+}
+
+.upload-btn {
+  display: block;
+  border-color: #ff7b9c;
+  color: #ffd580;
+  background: #36223d;
 }
 
 .pixel-btn {

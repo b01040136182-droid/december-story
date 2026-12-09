@@ -1,8 +1,8 @@
-import { AssetLoader } from './assets.js?v=13';
-import { AudioManager } from './audio.js?v=13';
-import { InputManager } from './input.js?v=13';
-import { DialogueManager } from './dialogue.js?v=13';
-import { SceneManager } from './scenes.js?v=13';
+import { AssetLoader } from './assets.js?v=14';
+import { AudioManager } from './audio.js?v=14';
+import { InputManager } from './input.js?v=14';
+import { DialogueManager } from './dialogue.js?v=14';
+import { SceneManager } from './scenes.js?v=14';
 
 async function bootstrap() {
   const canvas = document.getElementById('game-canvas');
@@ -23,7 +23,7 @@ async function bootstrap() {
 
   const [, scenesResp] = await Promise.all([
     assets.loadAll(),
-    fetch('data/scenes.json?v=13')
+    fetch('data/scenes.json?v=14')
   ]);
   const scenesData = await scenesResp.json();
 
@@ -84,6 +84,49 @@ async function bootstrap() {
 
   btnCloseChapters.addEventListener('click', () => {
     chapterModal.classList.add('hidden');
+  });
+
+  const musicModal = document.getElementById('music-modal');
+  const musicList = document.getElementById('music-list');
+  const currentTrackLabel = document.getElementById('current-track-label');
+  const btnMusic = document.getElementById('btn-music');
+  const btnCloseMusic = document.getElementById('btn-close-music');
+  const customAudioInput = document.getElementById('custom-audio-input');
+
+  function renderMusicList() {
+    currentTrackLabel.textContent = `Сейчас: ${audio.getCurrentTrackLabel()}`;
+    musicList.innerHTML = '';
+    audio.getTracks().forEach((tr) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pixel-btn';
+      if (!audio.customTrackName && audio.selectedTrackId === tr.id) {
+        btn.classList.add('active-track');
+      }
+      btn.textContent = tr.label;
+      btn.addEventListener('click', () => {
+        audio.selectTrack(tr.id);
+        renderMusicList();
+      });
+      musicList.appendChild(btn);
+    });
+  }
+
+  btnMusic.addEventListener('click', () => {
+    renderMusicList();
+    musicModal.classList.remove('hidden');
+  });
+
+  btnCloseMusic.addEventListener('click', () => {
+    musicModal.classList.add('hidden');
+  });
+
+  customAudioInput.addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (file) {
+      audio.loadCustomTrack(file);
+      renderMusicList();
+    }
   });
 
   canvas.addEventListener('pointerdown', (e) => {
