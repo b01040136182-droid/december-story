@@ -669,6 +669,58 @@
           "y": 510,
           "radius": 58,
           "action": "dorm_open_door"
+        },
+        {
+          "id": "dorm_feast",
+          "label": "Оливье и конфетки",
+          "icon": { "col": 0, "row": 0 },
+          "iconX": 102,
+          "iconY": 400,
+          "x": 112,
+          "y": 504,
+          "radius": 56,
+          "stage": "evening",
+          "dormEveningTask": "feast",
+          "action": "dorm_feast_minigame",
+          "dialogue": [
+            {
+              "speaker": "Максим",
+              "portrait": "hero_smile",
+              "text": "Пойдём к столу! У меня оливье, горячий чай и ещё один сладкий сюрприз для тебя!"
+            }
+          ]
+        },
+        {
+          "id": "dorm_movie",
+          "label": "Выбрать фильм",
+          "icon": { "col": 1, "row": 1 },
+          "iconX": 244,
+          "iconY": 356,
+          "x": 236,
+          "y": 514,
+          "radius": 56,
+          "stage": "evening",
+          "dormEveningTask": "movie",
+          "action": "dorm_movie_minigame",
+          "dialogue": [
+            {
+              "speaker": "Соня",
+              "portrait": "gf_smile",
+              "text": "Давай выберем уютное кино на ноутбуке!"
+            }
+          ]
+        },
+        {
+          "id": "dorm_cozy_end",
+          "label": "Смотреть фильм",
+          "icon": { "col": 2, "row": 0 },
+          "iconX": 168,
+          "iconY": 424,
+          "x": 168,
+          "y": 506,
+          "radius": 58,
+          "stage": "evening",
+          "action": "dorm_finish_evening"
         }
       ]
     }

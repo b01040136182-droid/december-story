@@ -6,8 +6,10 @@ import {
   ConfessionChatMinigame,
   TidyRoomMinigame,
   SnowmanMinigame,
-  SnowflakeCatchMinigame
-} from './minigames.js?v=16';
+  SnowflakeCatchMinigame,
+  DormFeastMinigame,
+  MoviePickerMinigame
+} from './minigames.js?v=17';
 
 export class SceneManager {
   constructor(assets, audio, dialogue, scenesData) {
@@ -44,6 +46,8 @@ export class SceneManager {
     this.ch3Done = false;
 
     this.dormTasks = { clothes: false, lights: false, tea: false };
+    this.dormEveningTasks = { feast: false, movie: false };
+    this.chosenMovie = '';
     this.dormTimer = 45;
     this.dormGuestArrived = false;
     this.dormFadeTimer = 0;
@@ -156,6 +160,8 @@ export class SceneManager {
     }
     if (chapterId === 'ch4_dorm') {
       this.dormTasks = { clothes: false, lights: false, tea: false };
+      this.dormEveningTasks = { feast: false, movie: false };
+      this.chosenMovie = '';
       this.dormTimer = 45;
       this.dormGuestArrived = false;
       this.dormFadeTimer = 0;
@@ -235,12 +241,14 @@ export class SceneManager {
 
   getActiveHotspots(ch) {
     if (this.currentChapterId === 'ch4_dorm') {
-      if (this.dormGuestArrived) return [];
+      if (this.dormGuestArrived) {
+        return (ch.hotspots || []).filter((hs) => hs.stage === 'evening');
+      }
       const allDone = Object.values(this.dormTasks).every(Boolean);
       if (allDone) {
         return (ch.hotspots || []).filter((hs) => hs.id === 'dorm_door');
       }
-      return (ch.hotspots || []).filter((hs) => hs.id !== 'dorm_door');
+      return (ch.hotspots || []).filter((hs) => !hs.stage && hs.id !== 'dorm_door');
     }
     if (this.currentChapterId !== 'ch1_girl_room') {
       return ch.hotspots || [];
@@ -636,6 +644,105 @@ export class SceneManager {
             speaker: 'Максим',
             portrait: 'hero_blush',
             text: 'Когда ты рядом, любое место становится самым уютным на свете ♥'
+          },
+          {
+            speaker: 'Максим',
+            portrait: 'hero_smile',
+            text: 'Пойдём к столу — поедим оливье с чаем и выберем фильм на ноутбуке!'
+          }
+        ],
+        null,
+        false
+      );
+      return;
+    }
+    if (hs.action === 'dorm_feast_minigame') {
+      this.dialogue.start(
+        hs.dialogue,
+        () => {
+          this.mode = 'minigame';
+          this.minigameOverlay = true;
+          this.minigame = new DormFeastMinigame(this.assets, this.audio, () => {
+            this.minigame = null;
+            this.minigameOverlay = false;
+            this.mode = 'explore';
+            this.dormEveningTasks.feast = true;
+            this.audio.playSfx('sfx_heart');
+            this.dialogue.start(
+              [
+                {
+                  speaker: 'Соня',
+                  portrait: 'gf_laugh',
+                  text: 'Оливье просто супер! Но эти банановые конфетки — это вообще любовь! ♥'
+                },
+                {
+                  speaker: 'Максим',
+                  portrait: 'hero_blush',
+                  text: 'Знал, что тебе понравятся! Можем взять ещё целую горсть с собой к фильму.'
+                }
+              ],
+              null,
+              false
+            );
+          });
+        },
+        false
+      );
+      return;
+    }
+    if (hs.action === 'dorm_movie_minigame') {
+      this.dialogue.start(
+        hs.dialogue,
+        () => {
+          this.mode = 'minigame';
+          this.minigameOverlay = true;
+          this.minigame = new MoviePickerMinigame(this.assets, this.audio, (movieTitle) => {
+            this.minigame = null;
+            this.minigameOverlay = false;
+            this.mode = 'explore';
+            this.dormEveningTasks.movie = true;
+            this.chosenMovie = movieTitle;
+            this.audio.playSfx('sfx_heart');
+            this.dialogue.start(
+              [
+                {
+                  speaker: 'Соня',
+                  portrait: 'gf_smile',
+                  text: `Отличный выбор — «${movieTitle}»! Пойдём устраиваться поудобнее!`
+                }
+              ],
+              null,
+              false
+            );
+          });
+        },
+        false
+      );
+      return;
+    }
+    if (hs.action === 'dorm_finish_evening') {
+      if (!this.dormEveningTasks.feast || !this.dormEveningTasks.movie) {
+        this.dialogue.start([
+          {
+            speaker: 'Соня',
+            portrait: 'gf_smile',
+            text: 'Сначала давай поедим оливье с банановыми конфетками и выберем фильм на ноутбуке!'
+          }
+        ]);
+        return;
+      }
+      this.audio.playSfx('sfx_heart');
+      this.dialogue.start(
+        [
+          {
+            speaker: 'Соня',
+            portrait: 'gf_blush',
+            text: `У нас тёплый чай, вкуснейшие банановые конфетки и «${this.chosenMovie || 'любимый фильм'}»…`
+          },
+          {
+            speaker: 'Максим',
+            portrait: 'hero_blush',
+            text: 'Самый тёплый рождественский вечер в моей жизни. Люблю тебя, Соня ♥'
           }
         ],
         () => {
@@ -1097,6 +1204,7 @@ export class SceneManager {
           if (hs.prepTask && this.girlPrepTasks[hs.prepTask]) continue;
           if (hs.mallTask && this.mallTasks[hs.mallTask]) continue;
           if (hs.dormTask && this.dormTasks[hs.dormTask]) continue;
+          if (hs.dormEveningTask && this.dormEveningTasks[hs.dormEveningTask]) continue;
           if (hs.parkTask && this.parkTasks[hs.parkTask]) continue;
           const ix = hs.iconX ?? hs.x;
           const bob = Math.sin(this.animTime * 3.8 + iconIdx * 1.1) * 3;
@@ -1213,6 +1321,19 @@ export class SceneManager {
         ctx.lineWidth = 1.5;
         ctx.strokeRect(14, 14, 242, 26);
         ctx.fillStyle = done === 3 ? '#7dff9b' : '#ffd580';
+        ctx.font = 'bold 11px monospace';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, 22, 27);
+      } else if (this.mode === 'explore' && this.dormGuestArrived) {
+        const doneEv = Object.values(this.dormEveningTasks).filter(Boolean).length;
+        const label = doneEv === 2 ? 'Всё готово — пора смотреть фильм ♥' : `Вечер вдвоём: ${doneEv}/2`;
+        ctx.fillStyle = 'rgba(13, 18, 36, 0.88)';
+        ctx.fillRect(14, 14, 250, 26);
+        ctx.strokeStyle = doneEv === 2 ? '#7dff9b' : '#ffd580';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(14, 14, 250, 26);
+        ctx.fillStyle = doneEv === 2 ? '#7dff9b' : '#ffd580';
         ctx.font = 'bold 11px monospace';
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';

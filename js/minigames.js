@@ -2187,3 +2187,346 @@ export class SnowflakeCatchMinigame {
     ctx.fillText(this.feedback, 180, 518);
   }
 }
+
+
+export class DormFeastMinigame {
+  constructor(assets, audio, onComplete) {
+    this.assets = assets;
+    this.audio = audio;
+    this.onComplete = onComplete;
+
+    this.phase = 'olivier'; // 'olivier' | 'bananas' | 'done'
+    this.olivierStep = 0; // 0..3
+    this.bananaStep = 0; // 0..3
+    this.hearts = [];
+    this.animTime = 0;
+    this.doneTimer = 0;
+  }
+
+  handleTap() {
+    this.advanceStep();
+  }
+
+  advanceStep() {
+    if (this.phase === 'olivier') {
+      this.olivierStep++;
+      this.audio.playSfx(this.olivierStep >= 3 ? 'sfx_heart' : 'sfx_blip');
+      if (this.olivierStep >= 3) {
+        this.phase = 'bananas';
+      }
+      return;
+    }
+
+    if (this.phase === 'bananas') {
+      this.bananaStep++;
+      this.audio.playSfx('sfx_heart');
+      for (let i = 0; i < 4; i++) {
+        this.hearts.push({
+          x: 150 + Math.random() * 60,
+          y: 265 + Math.random() * 20,
+          vy: -28 - Math.random() * 24,
+          life: 0.9
+        });
+      }
+      if (this.bananaStep >= 3) {
+        this.phase = 'done';
+        this.doneTimer = 0;
+      }
+      return;
+    }
+
+    if (this.phase === 'done' && this.doneTimer >= 0.4) {
+      this.onComplete();
+    }
+  }
+
+  update(dt, input) {
+    this.animTime += dt;
+
+    for (let i = this.hearts.length - 1; i >= 0; i--) {
+      const h = this.hearts[i];
+      h.y += h.vy * dt;
+      h.life -= dt;
+      if (h.life <= 0) this.hearts.splice(i, 1);
+    }
+
+    if (this.phase === 'done') {
+      this.doneTimer += dt;
+      if (this.doneTimer >= 1.4 || (this.doneTimer >= 0.4 && input.justPressed('action'))) {
+        this.onComplete();
+      }
+      return;
+    }
+
+    if (input.justPressed('action')) {
+      this.advanceStep();
+    }
+  }
+
+  drawBowl(ctx, cx, cy, step) {
+    // Тарелка для оливье
+    ctx.fillStyle = '#dfe8f5';
+    ctx.fillRect(cx - 32, cy + 4, 64, 18);
+    ctx.fillRect(cx - 24, cy + 20, 48, 6);
+    ctx.fillStyle = '#b4c6e0';
+    ctx.fillRect(cx - 24, cy + 20, 48, 3);
+
+    if (step >= 1) {
+      // Салат оливье: нежная кремовая основа + кубики морковки и колбасы
+      ctx.fillStyle = '#f5e8c6';
+      ctx.fillRect(cx - 26, cy - 4, 52, 12);
+      ctx.fillRect(cx - 18, cy - 9, 36, 6);
+      ctx.fillStyle = '#f08b46';
+      ctx.fillRect(cx - 16, cy - 4, 5, 4);
+      ctx.fillRect(cx + 6, cy - 2, 5, 4);
+      ctx.fillStyle = '#d97b84';
+      ctx.fillRect(cx - 4, cy - 6, 6, 4);
+      ctx.fillRect(cx + 14, cy - 3, 5, 4);
+    }
+    if (step >= 2) {
+      // Зелёный горошек и веточки укропа
+      ctx.fillStyle = '#5bb35b';
+      ctx.fillRect(cx - 20, cy - 1, 4, 4);
+      ctx.fillRect(cx - 6, cy - 3, 4, 4);
+      ctx.fillRect(cx + 2, cy - 7, 4, 4);
+      ctx.fillRect(cx + 12, cy - 1, 4, 4);
+      ctx.fillStyle = '#3c8c42';
+      ctx.fillRect(cx - 10, cy - 8, 6, 2);
+      ctx.fillRect(cx + 4, cy - 9, 6, 2);
+    }
+  }
+
+  drawTeaMug(ctx, cx, cy, filled) {
+    ctx.fillStyle = '#c43b57';
+    ctx.fillRect(cx - 14, cy, 28, 24);
+    ctx.strokeStyle = '#c43b57';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(cx + 14, cy + 5, 6, 12);
+    ctx.fillStyle = '#f5ebd9';
+    ctx.fillRect(cx - 15, cy - 2, 30, 3);
+    if (filled) {
+      ctx.fillStyle = '#9c4e1c';
+      ctx.fillRect(cx - 11, cy + 1, 22, 5);
+      // Пар
+      const p = (this.animTime * 1.4) % 1;
+      ctx.fillStyle = `rgba(255, 248, 240, ${(1 - p) * 0.5})`;
+      ctx.fillRect(cx - 4, Math.round(cy - 8 - p * 12), 3, 5);
+      ctx.fillRect(cx + 4, Math.round(cy - 10 - p * 10), 3, 5);
+    }
+  }
+
+  drawBananaCandy(ctx, cx, cy) {
+    ctx.fillStyle = '#ffd94a';
+    ctx.fillRect(cx - 10, cy - 4, 20, 8);
+    ctx.fillRect(cx - 6, cy - 7, 12, 4);
+    ctx.fillStyle = '#fff3a6';
+    ctx.fillRect(cx - 5, cy - 5, 10, 3);
+    ctx.fillStyle = '#d49a1a';
+    ctx.fillRect(cx - 12, cy - 2, 4, 4);
+    ctx.fillRect(cx + 8, cy - 2, 4, 4);
+  }
+
+  render(ctx) {
+    ctx.fillStyle = 'rgba(11, 16, 33, 0.88)';
+    ctx.fillRect(0, 0, 360, 640);
+
+    ctx.fillStyle = '#151d36';
+    ctx.fillRect(18, 84, 324, 472);
+    ctx.strokeStyle = '#ffd580';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(18, 84, 324, 472);
+    ctx.strokeStyle = '#4e6799';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(23, 89, 314, 462);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffd580';
+    ctx.font = 'bold 13px monospace';
+    ctx.fillText('🥗 Ужин: оливье, чай и конфетки', 180, 114);
+
+    const bx = 34;
+    const by = 166;
+    const bw = 292;
+    const bh = 312;
+    ctx.fillStyle = '#241b2e';
+    ctx.fillRect(bx, by, bw, bh);
+    // Деревянный стол внизу
+    ctx.fillStyle = '#6b3e24';
+    ctx.fillRect(bx, by + bh - 102, bw, 102);
+    ctx.fillStyle = '#8c5432';
+    ctx.fillRect(bx, by + bh - 102, bw, 8);
+    ctx.strokeStyle = '#4e6799';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(bx, by, bw, bh);
+
+    if (this.phase === 'olivier') {
+      ctx.fillStyle = '#cfe2ff';
+      ctx.font = '11px monospace';
+      ctx.fillText(`Накрываем стол (${this.olivierStep}/3)`, 180, 144);
+
+      this.drawBowl(ctx, 116, 408, this.olivierStep);
+      this.drawBowl(ctx, 244, 408, this.olivierStep);
+      this.drawTeaMug(ctx, 116, 356, this.olivierStep >= 3);
+      this.drawTeaMug(ctx, 244, 356, this.olivierStep >= 3);
+
+      const prompts = [
+        '[A] или тап — Положить оливье',
+        '[A] или тап — Добавить горошек и зелень',
+        '[A] или тап — Налить горячий чай'
+      ];
+      ctx.fillStyle = '#ffd580';
+      ctx.font = 'bold 11px monospace';
+      ctx.fillText(prompts[this.olivierStep] || '', 180, 514);
+      return;
+    }
+
+    // Фаза банановых конфеток и реакции Сони
+    ctx.fillStyle = '#ffe27a';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText(`Банановые конфетки для Сони: ${this.bananaStep}/3`, 180, 144);
+
+    // Портрет Сони в центре
+    const portraits = ['gf_smile', 'gf_surprised', 'gf_laugh', 'gf_blush'];
+    const pKey = portraits[Math.min(3, this.bananaStep)];
+    ctx.fillStyle = '#1b2640';
+    ctx.fillRect(136, 186, 88, 88);
+    this.assets.drawPortrait(ctx, pKey, 136, 186, 88, false);
+    ctx.strokeStyle = '#ffd580';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(136, 186, 88, 88);
+
+    // Реплика Сони
+    const lines = [
+      'Оливье супер! Ой, а что это за жёлтая пачка?',
+      'Ого, банановые конфетки?! Дай попробовать!',
+      'Ммм, какие вкусные!! Невозможно оторваться!',
+      'Они просто божественные, спасибо, Максим ♥'
+    ];
+    ctx.fillStyle = 'rgba(13, 18, 36, 0.9)';
+    ctx.fillRect(46, 288, 268, 42);
+    ctx.strokeStyle = '#ff7b9c';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(46, 288, 268, 42);
+    ctx.fillStyle = '#f4f1ea';
+    ctx.font = '10px monospace';
+    ctx.fillText(lines[Math.min(3, this.bananaStep)], 180, 309);
+
+    // Готовые тарелки, чай и конфетки на столе
+    this.drawBowl(ctx, 102, 416, 3);
+    this.drawTeaMug(ctx, 258, 398, true);
+    // Яркая пачка банановых конфеток
+    ctx.fillStyle = '#f5c427';
+    ctx.fillRect(160, 386, 40, 26);
+    ctx.strokeStyle = '#fff3a6';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(160, 386, 40, 26);
+    for (let i = 0; i < this.bananaStep; i++) {
+      this.drawBananaCandy(ctx, 146 + i * 34, 444);
+    }
+
+    for (const h of this.hearts) {
+      this.assets.drawIcon(ctx, 1, 0, h.x, h.y, 20, 20);
+    }
+
+    ctx.fillStyle = this.phase === 'done' ? '#7dff9b' : '#ffd580';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText(
+      this.phase === 'done' ? 'Ужин удался на 100%! ♥' : '[A] или тап — Угостить конфеткой',
+      180,
+      514
+    );
+  }
+}
+
+
+export class MoviePickerMinigame {
+  constructor(assets, audio, onComplete) {
+    this.assets = assets;
+    this.audio = audio;
+    this.onComplete = onComplete;
+
+    this.movies = [
+      { title: 'Один дома', desc: 'Новогодняя классика и смех под пледом' },
+      { title: 'Гарри Поттер', desc: 'Зимний Хогвартс, магия и горячий чай' },
+      { title: 'Уютная романтика', desc: 'Тёплое кино про зимние чудеса' }
+    ];
+    this.index = 0;
+  }
+
+  handleTap(cx, cy) {
+    for (let i = 0; i < this.movies.length; i++) {
+      const y = 204 + i * 92;
+      if (cx >= 34 && cx <= 326 && cy >= y && cy <= y + 76) {
+        this.index = i;
+        this.confirm();
+        return;
+      }
+    }
+  }
+
+  confirm() {
+    this.audio.playSfx('sfx_heart');
+    this.onComplete(this.movies[this.index].title);
+  }
+
+  update(dt, input) {
+    if (input.justPressed('up')) {
+      this.index = (this.index - 1 + this.movies.length) % this.movies.length;
+      this.audio.playSfx('sfx_blip');
+    } else if (input.justPressed('down')) {
+      this.index = (this.index + 1) % this.movies.length;
+      this.audio.playSfx('sfx_blip');
+    } else if (input.justPressed('action')) {
+      this.confirm();
+    }
+  }
+
+  render(ctx) {
+    ctx.fillStyle = 'rgba(11, 16, 33, 0.88)';
+    ctx.fillRect(0, 0, 360, 640);
+
+    ctx.fillStyle = '#151d36';
+    ctx.fillRect(18, 96, 324, 448);
+    ctx.strokeStyle = '#ffd580';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(18, 96, 324, 448);
+    ctx.strokeStyle = '#4e6799';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(23, 101, 314, 438);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffd580';
+    ctx.font = 'bold 13px monospace';
+    ctx.fillText('🎬 Что посмотрим на ноутбуке?', 180, 130);
+
+    ctx.fillStyle = '#cfe2ff';
+    ctx.font = '11px monospace';
+    ctx.fillText('Выбери фильм для рождественского вечера:', 180, 162);
+
+    this.movies.forEach((mv, i) => {
+      const y = 204 + i * 92;
+      const sel = this.index === i;
+      ctx.fillStyle = sel ? '#243a63' : '#1a2542';
+      ctx.fillRect(34, y, 292, 76);
+      ctx.strokeStyle = sel ? '#ffd580' : '#435a85';
+      ctx.lineWidth = sel ? 2.5 : 1.5;
+      ctx.strokeRect(34, y, 292, 76);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = sel ? '#ffd580' : '#f4e3b8';
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText(`${sel ? '▶ ' : ''}${mv.title}`, 48, y + 26);
+
+      ctx.fillStyle = '#dce6f7';
+      ctx.font = '10px monospace';
+      ctx.fillText(mv.desc, 48, y + 50);
+    });
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffd580';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText('[A] или тап — Включить фильм', 180, 512);
+  }
+}
