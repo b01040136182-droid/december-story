@@ -12,7 +12,7 @@ export class AssetLoader {
         { key: 'bg_ch1_room', path: 'assets/backgrounds/BG_Ch1_BoyHome.png', w: 360, h: 640, color: '#1b2845' },
         { key: 'bg_gf_room', path: 'assets/backgrounds/BG_Ch1_GirlHome.png', w: 360, h: 640, color: '#2b2040' },
         { key: 'bg_telegram', path: 'assets/backgrounds/BG_Ch1_Telegram.png', w: 360, h: 640, color: '#122036' },
-        { key: 'bg_ch2_mall', path: 'assets/backgrounds/BG_Ch2_Mall.png', w: 360, h: 640, color: '#2e3856' },
+        { key: 'bg_ch2_mall', path: 'assets/backgrounds/BG_Ch2_Mall.png?v=8', w: 360, h: 640, color: '#2e3856' },
         { key: 'bg_ch2_park', path: 'assets/backgrounds/BG_Ch2_Park.png', w: 360, h: 640, color: '#101d36' },
         { key: 'bg_ch4_dorm', path: 'assets/backgrounds/BG_Ch4_Dorm.png', w: 360, h: 640, color: '#2c2233' },
         { key: 'bg_ending', path: 'assets/backgrounds/BG_Ending.png', w: 360, h: 640, color: '#1e2742' },

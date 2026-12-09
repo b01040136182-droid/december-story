@@ -188,63 +188,126 @@
       "isWinter": true,
       "follower": true,
       "snow": false,
-      "spawn": { "x": 68, "y": 470 },
-      "floorBounds": { "minX": 44, "maxX": 316, "minY": 460, "maxY": 612 },
+      "camera": { "zoom": 1.25, "worldW": 450, "worldH": 800, "offsetY": 124 },
+      "spawn": { "x": 205, "y": 585 },
+      "floorBounds": { "minX": 40, "maxX": 410, "minY": 550, "maxY": 725 },
       "colliders": [],
       "introDialogue": [
         {
           "speaker": "Соня",
           "portrait": "gf_smile",
-          "text": "Привет, Максим! Наконец-то встретились вживую. В жизни ты ещё милее!"
+          "text": "Привет, Максим! Как здорово, что в ТЦ сейчас так тихо и уютно — только огоньки и мы вдвоём."
         },
         {
           "speaker": "Максим",
           "portrait": "hero_blush",
-          "text": "Привет, Соня! Очень рад тебя видеть. Погуляем немного по ТЦ?"
+          "text": "Привет, Соня! Очень рад тебя видеть. Давай погуляем: возьмём какао, заглянем в лавки и сфоткаемся у ёлки?"
         }
       ],
       "hotspots": [
         {
-          "id": "mall_tree",
-          "label": "Новогодняя ёлка",
-          "icon": { "col": 0, "row": 1 },
-          "iconX": 180,
-          "iconY": 370,
-          "x": 180,
-          "y": 472,
+          "id": "mall_bench",
+          "label": "Уютная лавочка",
+          "icon": { "col": 1, "row": 1 },
+          "iconX": 60,
+          "iconY": 575,
+          "x": 76,
+          "y": 655,
           "radius": 58,
           "dialogue": [
             {
               "speaker": "Соня",
-              "portrait": "gf_laugh",
-              "text": "Ого, какая огромная ёлка! Сразу хочется мандаринов и новогоднего чуда."
+              "portrait": "gf_smile",
+              "text": "Смотри, какая свободная деревянная лавочка! Присядем на минутку?"
             },
             {
               "speaker": "Максим",
               "portrait": "hero_smile",
-              "text": "По-моему, чудо уже случилось сегодня :)"
+              "text": "Так непривычно и здорово, что рядом никого нет — будто весь ТЦ только для нас."
             }
           ]
         },
         {
           "id": "mall_cocoa",
           "label": "Горячий шоколад",
-          "icon": { "col": 1, "row": 1 },
-          "iconX": 116,
-          "iconY": 428,
-          "x": 118,
-          "y": 498,
-          "radius": 56,
+          "icon": { "col": 0, "row": 0 },
+          "iconX": 155,
+          "iconY": 505,
+          "x": 155,
+          "y": 610,
+          "radius": 58,
+          "mallTask": "cocoa",
+          "action": "mall_cocoa_minigame",
           "dialogue": [
             {
               "speaker": "Максим",
               "portrait": "hero_smile",
-              "text": "Возьмём по горячему шоколаду с собой — на улице морозно."
+              "text": "Приготовлю нам горячий шоколад! Выбери вкус и помоги поймать маршмеллоу в кружку."
+            }
+          ]
+        },
+        {
+          "id": "mall_tree",
+          "label": "Фото у ёлки",
+          "icon": { "col": 0, "row": 1 },
+          "iconX": 225,
+          "iconY": 440,
+          "x": 225,
+          "y": 555,
+          "radius": 62,
+          "mallTask": "photo",
+          "action": "mall_photo",
+          "dialogue": [
+            {
+              "speaker": "Соня",
+              "portrait": "gf_laugh",
+              "text": "Щёлк! Какое тёплое фото у огромной ёлки получилось! Обязательно сохраню его."
+            },
+            {
+              "speaker": "Максим",
+              "portrait": "hero_blush",
+              "text": "С тобой в кадре любая ёлка кажется ещё ярче :)"
+            }
+          ]
+        },
+        {
+          "id": "mall_gifts",
+          "label": "Лавка подарков",
+          "icon": { "col": 2, "row": 0 },
+          "iconX": 274,
+          "iconY": 525,
+          "x": 274,
+          "y": 635,
+          "radius": 58,
+          "mallTask": "gift",
+          "action": "mall_gift_minigame",
+          "dialogue": [
+            {
+              "speaker": "Соня",
+              "portrait": "gf_surprised",
+              "text": "Ой, тут новогодняя игра на память! Если соберём все пары — выиграем сувенир!"
+            }
+          ]
+        },
+        {
+          "id": "mall_sweets",
+          "label": "Сладости",
+          "icon": { "col": 1, "row": 1 },
+          "iconX": 368,
+          "iconY": 565,
+          "x": 360,
+          "y": 675,
+          "radius": 58,
+          "dialogue": [
+            {
+              "speaker": "Максим",
+              "portrait": "hero_smile",
+              "text": "Пончики, леденцы и пряники… Кажется, я чувствую запах корицы даже через экран."
             },
             {
               "speaker": "Соня",
-              "portrait": "gf_smile",
-              "text": "Отличная идея! С тобой мне точно будет тепло."
+              "portrait": "gf_laugh",
+              "text": "Осторожнее, а то мы до парка так и не дойдём, останемся жить у этой витрины!"
             }
           ]
         },
@@ -252,11 +315,11 @@
           "id": "mall_exit",
           "label": "Выйти в парк",
           "icon": { "col": 2, "row": 5 },
-          "iconX": 318,
-          "iconY": 500,
-          "x": 300,
-          "y": 524,
-          "radius": 54,
+          "iconX": 416,
+          "iconY": 645,
+          "x": 398,
+          "y": 700,
+          "radius": 56,
           "action": "goto_park",
           "dialogue": [
             {
@@ -314,6 +377,141 @@
           ]
         }
       ]
+    },
+    "ch3_boy_room": {
+      "id": "ch3_boy_room",
+      "date": "28 декабря",
+      "title": "Мы — пара",
+      "calendarCol": 4,
+      "bg": "bg_ch1_room",
+      "playerSheet": "boy_indoor",
+      "isWinter": false,
+      "spawn": { "x": 146, "y": 414 },
+      "floorBounds": { "minX": 82, "maxX": 282, "minY": 494, "maxY": 542 },
+      "colliders": [
+        { "x": 225, "y": 480, "w": 65, "h": 28 }
+      ],
+      "introDialogue": [
+        {
+          "speaker": "Максим",
+          "portrait": "hero_blush",
+          "text": "28 декабря, до Нового года всего три дня. После нашей встречи в парке я понял всё точно…"
+        },
+        {
+          "speaker": "Максим",
+          "portrait": "hero_nervous",
+          "text": "Хватит тянуть! Возьму телефон на кровати и напишу Соне то, что давно хочу сказать."
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "window_ch3",
+          "label": "Окно",
+          "icon": { "col": 0, "row": 1 },
+          "iconX": 62,
+          "iconY": 370,
+          "x": 92,
+          "y": 506,
+          "radius": 54,
+          "dialogue": [
+            {
+              "speaker": "Максим",
+              "portrait": "hero_smile",
+              "text": "Предновогодний снег искрится в свете фонарей. На душе так тепло и волнительно."
+            }
+          ]
+        },
+        {
+          "id": "desk_ch3",
+          "label": "Компьютер",
+          "icon": { "col": 1, "row": 1 },
+          "iconX": 244,
+          "iconY": 356,
+          "x": 236,
+          "y": 514,
+          "radius": 56,
+          "dialogue": [
+            {
+              "speaker": "Максим",
+              "portrait": "hero_smile",
+              "text": "На мониторе наше фото у ёлки из ТЦ. Смотрю на него и улыбаюсь."
+            }
+          ]
+        },
+        {
+          "id": "phone_ch3",
+          "label": "Телефон",
+          "icon": { "col": 0, "row": 2 },
+          "iconX": 168,
+          "iconY": 388,
+          "x": 168,
+          "y": 498,
+          "radius": 54,
+          "action": "ch3_boy_confess",
+          "dialogue": [
+            {
+              "speaker": "Максим",
+              "portrait": "hero_nervous",
+              "text": "Так, глубокий вдох… Открываю наш чат с Соней."
+            }
+          ]
+        }
+      ]
+    },
+    "ch3_girl_room": {
+      "id": "ch3_girl_room",
+      "date": "28 декабря",
+      "title": "Комната Сони",
+      "bg": "bg_gf_room",
+      "playerSheet": "girl_indoor",
+      "isWinter": false,
+      "spawn": { "x": 184, "y": 420 },
+      "floorBounds": { "minX": 170, "maxX": 292, "minY": 470, "maxY": 546 },
+      "colliders": [],
+      "introDialogue": [
+        {
+          "speaker": "Соня",
+          "portrait": "gf_surprised",
+          "text": "Вечер 28 декабря… Ой, телефон на столе засветился! Это сообщение от Максима!"
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "mirror_ch3_girl",
+          "label": "Зеркало",
+          "icon": { "col": 0, "row": 0 },
+          "iconX": 112,
+          "iconY": 356,
+          "x": 178,
+          "y": 484,
+          "radius": 56,
+          "dialogue": [
+            {
+              "speaker": "Соня",
+              "portrait": "gf_blush",
+              "text": "Даже щёки немного покраснели от волнения… Интересно, что он написал?"
+            }
+          ]
+        },
+        {
+          "id": "phone_ch3_girl",
+          "label": "Прочитать сообщение",
+          "icon": { "col": 0, "row": 2 },
+          "iconX": 304,
+          "iconY": 416,
+          "x": 276,
+          "y": 496,
+          "radius": 58,
+          "action": "ch3_girl_react",
+          "dialogue": [
+            {
+              "speaker": "Соня",
+              "portrait": "gf_smile",
+              "text": "Открываю Telegram!"
+            }
+          ]
+        }
+      ]
     }
   },
   "minigames": {
@@ -366,6 +564,25 @@
           "text": "Договорились! Буду ждать этого дня."
         }
       ]
+    },
+    "confessionChat": {
+      "history": [
+        {
+          "from": "gf",
+          "text": "Я до сих пор улыбаюсь, когда вспоминаю нашу прогулку 18 декабря :)"
+        },
+        {
+          "from": "max",
+          "text": "И я… Знаешь, я тут подумал перед Новым годом…"
+        }
+      ],
+      "confessionText": "Я твой парень, а ты моя девушка — мы пара",
+      "girlReplies": [
+        "Да!! Я так этого ждала, я очень рада! ❤",
+        "Я твоя девушка, а ты мой парень — звучит идеально! ♥",
+        "Ура! Лучший подарок перед Новым годом! ❤"
+      ],
+      "boyFinalReply": "Я самый счастливый человек на свете ♥"
     }
   }
 }

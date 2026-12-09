@@ -1,8 +1,8 @@
-import { AssetLoader } from './assets.js?v=7';
-import { AudioManager } from './audio.js?v=7';
-import { InputManager } from './input.js?v=7';
-import { DialogueManager } from './dialogue.js?v=7';
-import { SceneManager } from './scenes.js?v=7';
+import { AssetLoader } from './assets.js?v=8';
+import { AudioManager } from './audio.js?v=8';
+import { InputManager } from './input.js?v=8';
+import { DialogueManager } from './dialogue.js?v=8';
+import { SceneManager } from './scenes.js?v=8';
 
 async function bootstrap() {
   const canvas = document.getElementById('game-canvas');
@@ -23,7 +23,7 @@ async function bootstrap() {
 
   const [, scenesResp] = await Promise.all([
     assets.loadAll(),
-    fetch('data/scenes.json?v=7')
+    fetch('data/scenes.json?v=8')
   ]);
   const scenesData = await scenesResp.json();
 
@@ -48,7 +48,9 @@ async function bootstrap() {
     { id: 'ch1_girl_room', label: '1в. 3 дек · Комната Сони', unlocked: true },
     { id: 'ch2_mall', label: '2а. 18 дек · ТЦ', unlocked: true },
     { id: 'ch2_park', label: '2б. 18 дек · Зимний парк', unlocked: true },
-    { id: 'ch4', label: '3–4. 28 дек и 6 янв (Часть 4)', unlocked: false }
+    { id: 'ch3_boy_room', label: '3а. 28 дек · Мы — пара (Максим)', unlocked: true },
+    { id: 'ch3_girl_room', label: '3б. 28 дек · Ответ Сони', unlocked: true },
+    { id: 'ch4', label: '4. 6 янв · Общежитие (скоро)', unlocked: false }
   ];
 
   function renderChapterList() {

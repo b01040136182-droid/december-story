@@ -1,4 +1,10 @@
-import { TelegramBotMinigame, CatchMomentMinigame } from './minigames.js?v=7';
+import {
+  TelegramBotMinigame,
+  CatchMomentMinigame,
+  CocoaMinigame,
+  GiftMemoryMinigame,
+  ConfessionChatMinigame
+} from './minigames.js?v=8';
 
 export class SceneManager {
   constructor(assets, audio, dialogue, scenesData) {
@@ -7,15 +13,29 @@ export class SceneManager {
     this.dialogue = dialogue;
     this.data = scenesData;
 
-    this.mode = 'title'; // 'title' | 'intro' | 'explore' | 'minigame' | 'kiss_scene'
+    this.mode = 'title'; // 'title' | 'intro' | 'explore' | 'minigame' | 'kiss_scene' | 'ch3_complete'
     this.currentChapterId = 'ch1';
     this.introTimer = 0;
     this.kissTimer = 0;
+    this.ch3CompleteTimer = 0;
     this.minigame = null;
     this.minigameOverlay = false; // true = рисовать сцену под мини-игрой
     this.firstMessageText = '';
     this.girlChatDone = false;
     this.girlPrepTasks = { mirror: false, wardrobe: false, perfume: false };
+
+    this.camX = 0;
+    this.camY = 0;
+    this.worldW = 360;
+    this.worldH = 640;
+
+    this.mallTasks = { cocoa: false, gift: false, photo: false };
+    this.mallCocoaFlavor = '';
+    this.photoFlashTimer = 0;
+
+    this.coupleAchievementUnlocked = false;
+    this.achievementToastTimer = 0;
+    this.ch3Done = false;
 
     this.player = {
       x: 146,
@@ -45,6 +65,17 @@ export class SceneManager {
     this.nearbyHotspot = null;
   }
 
+  getCameraBounds(ch) {
+    if (ch && ch.camera) {
+      return {
+        worldW: ch.camera.worldW || 360,
+        worldH: ch.camera.worldH || 640,
+        offsetY: ch.camera.offsetY ?? 0
+      };
+    }
+    return { worldW: 360, worldH: 640, offsetY: 0 };
+  }
+
   startChapter(chapterId) {
     this.currentChapterId = chapterId;
     const ch = this.data.chapters[chapterId];
@@ -59,12 +90,30 @@ export class SceneManager {
     this.follower.y = ch.spawn.y;
     this.follower.facingLeft = false;
 
+    const cam = this.getCameraBounds(ch);
+    this.worldW = cam.worldW;
+    this.worldH = cam.worldH;
+    this.camY = cam.offsetY;
+    const maxCamX = Math.max(0, this.worldW - 360);
+    this.camX = Math.max(0, Math.min(maxCamX, this.player.x + this.player.w / 2 - 180));
+
     this.minigame = null;
     this.minigameOverlay = false;
 
     if (chapterId === 'ch1_girl_room') {
       this.girlChatDone = false;
       this.girlPrepTasks = { mirror: false, wardrobe: false, perfume: false };
+    }
+    if (chapterId === 'ch2_mall') {
+      this.mallTasks = { cocoa: false, gift: false, photo: false };
+      this.mallCocoaFlavor = '';
+      this.photoFlashTimer = 0;
+    }
+    if (chapterId === 'ch3_boy_room') {
+      this.ch3Done = false;
+    }
+    if ((chapterId === 'ch3_boy_room' || chapterId === 'ch3_girl_room') && this.coupleAchievementUnlocked) {
+      this.audio.playBgm('bgm_love');
     }
 
     if (ch.calendarCol !== undefined) {
@@ -132,6 +181,13 @@ export class SceneManager {
   }
 
   handleCanvasTap(cx, cy) {
+    if (this.photoFlashTimer > 0) {
+      this.photoFlashTimer = Math.max(0, this.photoFlashTimer - dt);
+    }
+    if (this.achievementToastTimer > 0) {
+      this.achievementToastTimer = Math.max(0, this.achievementToastTimer - dt);
+    }
+
     if (this.mode === 'title') {
       this.audio.initAndPlay('bgm_winter');
       this.startChapter('ch1');
@@ -146,6 +202,13 @@ export class SceneManager {
 
     if (this.mode === 'kiss_scene') {
       if (this.kissTimer >= 2.2) {
+        this.startChapter('ch3_boy_room');
+      }
+      return;
+    }
+
+    if (this.mode === 'ch3_complete') {
+      if (this.ch3CompleteTimer >= 1.2) {
         this.startChapter('ch1');
       }
       return;
@@ -163,11 +226,13 @@ export class SceneManager {
 
     // Тап прямо по иконке интерактивной точки или по подсказке [A]
     if (this.mode === 'explore' && typeof cx === 'number' && typeof cy === 'number') {
+      const wx = cx + this.camX;
+      const wy = cy + this.camY;
       const ch = this.data.chapters[this.currentChapterId];
       for (const hs of this.getActiveHotspots(ch)) {
         const ix = hs.iconX ?? hs.x;
         const iy = hs.iconY ?? hs.y - 46;
-        if (Math.hypot(cx - ix, cy - iy) <= 32) {
+        if (Math.hypot(wx - ix, wy - iy) <= 32) {
           this.triggerHotspot(hs, ch);
           return;
         }
@@ -175,7 +240,7 @@ export class SceneManager {
       if (this.nearbyHotspot) {
         const bx = this.player.x + this.player.w / 2;
         const by = this.player.y - 14;
-        if (Math.abs(cx - bx) <= 60 && Math.abs(cy - by) <= 24) {
+        if (Math.abs(wx - bx) <= 60 && Math.abs(wy - by) <= 24) {
           this.triggerHotspot(this.nearbyHotspot, ch);
         }
       }
@@ -231,11 +296,156 @@ export class SceneManager {
       }
       return;
     }
-    if (hs.action === 'goto_park') {
+    if (hs.action === 'mall_cocoa_minigame') {
       this.dialogue.start(
         hs.dialogue,
         () => {
+          this.mode = 'minigame';
+          this.minigameOverlay = true;
+          this.minigame = new CocoaMinigame(this.assets, this.audio, (flavorTitle) => {
+            this.minigame = null;
+            this.minigameOverlay = false;
+            this.mode = 'explore';
+            this.mallTasks.cocoa = true;
+            this.mallCocoaFlavor = flavorTitle;
+            this.audio.playSfx('sfx_heart');
+            this.dialogue.start(
+              [
+                {
+                  speaker: 'Соня',
+                  portrait: 'gf_laugh',
+                  text: `Ммм, «${flavorTitle}» с маршмеллоу — просто объедение! Спасибо, Максим ♥`
+                }
+              ],
+              null,
+              Boolean(ch.isWinter)
+            );
+          });
+        },
+        Boolean(ch.isWinter)
+      );
+      return;
+    }
+    if (hs.action === 'mall_gift_minigame') {
+      this.dialogue.start(
+        hs.dialogue,
+        () => {
+          this.mode = 'minigame';
+          this.minigameOverlay = true;
+          this.minigame = new GiftMemoryMinigame(this.assets, this.audio, () => {
+            this.minigame = null;
+            this.minigameOverlay = false;
+            this.mode = 'explore';
+            this.mallTasks.gift = true;
+            this.audio.playSfx('sfx_heart');
+            this.dialogue.start(
+              [
+                {
+                  speaker: 'Соня',
+                  portrait: 'gf_blush',
+                  text: 'Ух ты, маленький снежный шар! Я поставлю его на стол и буду вспоминать наш день ♥'
+                }
+              ],
+              null,
+              Boolean(ch.isWinter)
+            );
+          });
+        },
+        Boolean(ch.isWinter)
+      );
+      return;
+    }
+    if (hs.action === 'mall_photo') {
+      this.photoFlashTimer = 0.45;
+      this.mallTasks.photo = true;
+      this.audio.playSfx('sfx_heart');
+      this.dialogue.start(hs.dialogue, null, Boolean(ch.isWinter));
+      return;
+    }
+    if (hs.action === 'goto_park') {
+      const lines = [...(hs.dialogue || [])];
+      if (this.mallTasks.cocoa && this.mallTasks.gift) {
+        lines.push({
+          speaker: 'Максим',
+          portrait: 'hero_smile',
+          text: 'Какао в руках, подарок в кармане — самое время прогуляться по вечернему парку!'
+        });
+      }
+      this.dialogue.start(
+        lines,
+        () => {
           this.startChapter('ch2_park');
+        },
+        Boolean(ch.isWinter)
+      );
+      return;
+    }
+    if (hs.action === 'ch3_boy_confess') {
+      this.dialogue.start(
+        hs.dialogue,
+        () => {
+          this.mode = 'minigame';
+          this.minigameOverlay = false;
+          this.minigame = new ConfessionChatMinigame(
+            this.assets,
+            this.audio,
+            this.data.minigames.confessionChat,
+            () => {
+              this.minigame = null;
+              this.startChapter('ch3_girl_room');
+            },
+            { mode: 'boy_confess' }
+          );
+        },
+        Boolean(ch.isWinter)
+      );
+      return;
+    }
+    if (hs.action === 'ch3_girl_react') {
+      this.dialogue.start(
+        hs.dialogue,
+        () => {
+          this.mode = 'minigame';
+          this.minigameOverlay = false;
+          this.minigame = new ConfessionChatMinigame(
+            this.assets,
+            this.audio,
+            this.data.minigames.confessionChat,
+            () => {
+              this.minigame = null;
+              this.mode = 'explore';
+              this.coupleAchievementUnlocked = true;
+              this.achievementToastTimer = 5.0;
+              this.ch3Done = true;
+              this.audio.playBgm('bgm_love');
+              this.audio.playSfx('sfx_heart');
+              this.dialogue.start(
+                [
+                  {
+                    speaker: 'Соня',
+                    portrait: 'gf_surprised',
+                    text: 'Ого… он правда это написал!!'
+                  },
+                  {
+                    speaker: 'Соня',
+                    portrait: 'gf_laugh',
+                    text: '«Я твой парень, а ты моя девушка — мы пара». Как же я счастлива!'
+                  },
+                  {
+                    speaker: 'Соня',
+                    portrait: 'gf_blush',
+                    text: '28 декабря — день, который я запомню навсегда ♥'
+                  }
+                ],
+                () => {
+                  this.mode = 'ch3_complete';
+                  this.ch3CompleteTimer = 0;
+                },
+                Boolean(ch.isWinter)
+              );
+            },
+            { mode: 'girl_react' }
+          );
         },
         Boolean(ch.isWinter)
       );
@@ -282,6 +492,13 @@ export class SceneManager {
   }
 
   update(dt, input) {
+    if (this.photoFlashTimer > 0) {
+      this.photoFlashTimer = Math.max(0, this.photoFlashTimer - dt);
+    }
+    if (this.achievementToastTimer > 0) {
+      this.achievementToastTimer = Math.max(0, this.achievementToastTimer - dt);
+    }
+
     if (this.mode === 'title') {
       if (input.justPressed('action')) {
         this.audio.initAndPlay('bgm_winter');
@@ -307,6 +524,14 @@ export class SceneManager {
     if (this.mode === 'kiss_scene') {
       this.kissTimer += dt;
       if (this.kissTimer >= 2.2 && input.justPressed('action')) {
+        this.startChapter('ch3_boy_room');
+      }
+      return;
+    }
+
+    if (this.mode === 'ch3_complete') {
+      this.ch3CompleteTimer += dt;
+      if (this.ch3CompleteTimer >= 1.2 && input.justPressed('action')) {
         this.startChapter('ch1');
       }
       return;
@@ -324,6 +549,9 @@ export class SceneManager {
 
     if (this.mode === 'explore') {
       this.updatePlayer(dt, input);
+      const maxCamX = Math.max(0, this.worldW - 360);
+      const targetCamX = Math.max(0, Math.min(maxCamX, this.player.x + this.player.w / 2 - 180));
+      this.camX += (targetCamX - this.camX) * Math.min(1, dt * 6);
       if (this.follower.active) {
         this.updateFollower(dt);
       }
@@ -439,6 +667,13 @@ export class SceneManager {
   render(ctx) {
     ctx.imageSmoothingEnabled = false;
 
+    if (this.photoFlashTimer > 0) {
+      this.photoFlashTimer = Math.max(0, this.photoFlashTimer - dt);
+    }
+    if (this.achievementToastTimer > 0) {
+      this.achievementToastTimer = Math.max(0, this.achievementToastTimer - dt);
+    }
+
     if (this.mode === 'title') {
       const titleBg = this.assets.getImage('bg_title');
       if (titleBg) ctx.drawImage(titleBg, 0, 0, 360, 640);
@@ -457,8 +692,13 @@ export class SceneManager {
 
     const ch = this.data.chapters[this.currentChapterId];
     const bg = this.assets.getImage(ch.bg);
+
+    // Отрисовка мира с учётом камеры (зум и плавный сдвиг)
+    ctx.save();
+    ctx.translate(-Math.round(this.camX), -Math.round(this.camY));
+
     if (bg) {
-      ctx.drawImage(bg, 0, 0, 360, 640);
+      ctx.drawImage(bg, 0, 0, this.worldW, this.worldH);
     }
 
     // Иконки интерактивных точек (только в режиме explore)
@@ -466,6 +706,7 @@ export class SceneManager {
       for (const hs of this.getActiveHotspots(ch)) {
         if (hs.icon) {
           if (hs.prepTask && this.girlPrepTasks[hs.prepTask]) continue;
+          if (hs.mallTask && this.mallTasks[hs.mallTask]) continue;
           const ix = hs.iconX ?? hs.x;
           const iy = hs.iconY ?? hs.y - 46;
           const isNear = this.nearbyHotspot && this.nearbyHotspot.id === hs.id;
@@ -473,21 +714,6 @@ export class SceneManager {
           this.assets.drawIcon(ctx, hs.icon.col, hs.icon.row, ix - size / 2, iy - size / 2, size, size);
         }
       }
-    }
-
-    // Плашка прогресса сборов в комнате Сони
-    if (this.currentChapterId === 'ch1_girl_room' && this.girlChatDone && this.mode === 'explore') {
-      const done = Object.values(this.girlPrepTasks).filter(Boolean).length;
-      ctx.fillStyle = 'rgba(13, 18, 36, 0.88)';
-      ctx.fillRect(14, 14, 210, 26);
-      ctx.strokeStyle = done === 3 ? '#7dff9b' : '#ffd580';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(14, 14, 210, 26);
-      ctx.fillStyle = done === 3 ? '#7dff9b' : '#ffd580';
-      ctx.font = 'bold 11px monospace';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(done === 3 ? 'Сборы: 3/3 — можно выходить!' : `Сборы на встречу: ${done}/3`, 22, 27);
     }
 
     // Отрисовка персонажей (с Y-сортировкой, если есть спутник Соня)
@@ -507,21 +733,13 @@ export class SceneManager {
       this.assets.drawSprite(ctx, sheetKey, 0, 0, this.player.x, this.player.y, this.player.w, this.player.h, this.player.facingLeft);
     }
 
-    // Процедурный мягкий снегопад поверх уличных сцен
-    if (ch.snow) {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-      for (const s of this.snowflakes) {
-        ctx.fillRect(Math.round(s.x), Math.round(s.y), 2, 2);
-      }
-    }
-
     // Подсказка [A] над головой персонажа
     if (this.mode === 'explore' && !this.dialogue.active && this.nearbyHotspot) {
       const label = `[A] ${this.nearbyHotspot.label}`;
       ctx.font = 'bold 11px monospace';
       const w = ctx.measureText(label).width + 16;
-      const bx = Math.max(8, Math.min(352 - w, this.player.x + this.player.w / 2 - w / 2));
-      const by = Math.max(12, this.player.y - 24);
+      const bx = Math.max(this.camX + 8, Math.min(this.camX + 352 - w, this.player.x + this.player.w / 2 - w / 2));
+      const by = Math.max(this.camY + 12, this.player.y - 24);
 
       ctx.fillStyle = 'rgba(13, 18, 36, 0.92)';
       ctx.fillRect(bx, by, w, 22);
@@ -535,12 +753,85 @@ export class SceneManager {
       ctx.fillText(label, bx + w / 2, by + 11);
     }
 
+    ctx.restore();
+
+    // Плашка прогресса сборов в комнате Сони
+    if (this.currentChapterId === 'ch1_girl_room' && this.girlChatDone && this.mode === 'explore') {
+      const done = Object.values(this.girlPrepTasks).filter(Boolean).length;
+      ctx.fillStyle = 'rgba(13, 18, 36, 0.88)';
+      ctx.fillRect(14, 14, 210, 26);
+      ctx.strokeStyle = done === 3 ? '#7dff9b' : '#ffd580';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(14, 14, 210, 26);
+      ctx.fillStyle = done === 3 ? '#7dff9b' : '#ffd580';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(done === 3 ? 'Сборы: 3/3 — можно выходить!' : `Сборы на встречу: ${done}/3`, 22, 27);
+    }
+
+    // Плашка прогулки по ТЦ
+    if (this.currentChapterId === 'ch2_mall' && this.mode === 'explore') {
+      const done = Object.values(this.mallTasks).filter(Boolean).length;
+      ctx.fillStyle = 'rgba(13, 18, 36, 0.86)';
+      ctx.fillRect(14, 14, 198, 26);
+      ctx.strokeStyle = done === 3 ? '#7dff9b' : '#ffd580';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(14, 14, 198, 26);
+      ctx.fillStyle = done === 3 ? '#7dff9b' : '#ffd580';
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(done === 3 ? 'ТЦ · Всё успели! ♥' : `ТЦ · Дела: ${done}/3`, 22, 27);
+    }
+
+    // Процедурный мягкий снегопад поверх уличных сцен
+    if (ch.snow) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      for (const s of this.snowflakes) {
+        ctx.fillRect(Math.round(s.x), Math.round(s.y), 2, 2);
+      }
+    }
+
+    // Вспышка фотоаппарата у ёлки
+    if (this.photoFlashTimer > 0) {
+      const alpha = Math.min(0.85, (this.photoFlashTimer / 0.45) * 0.85);
+      ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+      ctx.fillRect(0, 0, 360, 640);
+    }
+
     if (this.mode === 'minigame' && this.minigame && this.minigameOverlay) {
       this.minigame.render(ctx);
     }
 
     if (this.mode === 'kiss_scene') {
       this.renderKissOverlay(ctx);
+    }
+
+    if (this.mode === 'ch3_complete') {
+      this.renderCh3CompleteOverlay(ctx);
+    }
+
+    // Сердечко в углу HUD после признания 28 декабря
+    if (this.coupleAchievementUnlocked && this.mode !== 'title' && this.mode !== 'intro') {
+      this.assets.drawIcon(ctx, 1, 0, 322, 12, 26, 26);
+    }
+
+    // Ретро-уведомление о достижении
+    if (this.achievementToastTimer > 0) {
+      ctx.fillStyle = 'rgba(13, 18, 36, 0.94)';
+      ctx.fillRect(16, 46, 328, 40);
+      ctx.strokeStyle = '#ffd580';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(16, 46, 328, 40);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffd580';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText('★ Достижение открыто:', 180, 58);
+      ctx.fillStyle = '#ff9eb5';
+      ctx.font = 'bold 11px monospace';
+      ctx.fillText('Вместе с 28 декабря ♥', 180, 74);
     }
 
     this.dialogue.render(ctx);
@@ -590,9 +881,33 @@ export class SceneManager {
     ctx.fillStyle = '#f4f1ea';
     ctx.font = '11px monospace';
     ctx.fillText(
-      this.kissTimer >= 2.2 ? '[A] Глава 2 пройдена! (Глава 3 — в Части 4)' : 'Тот самый зимний вечер под фонарём...',
+      this.kissTimer >= 2.2 ? '[A] Продолжить · Глава 3 (28 декабря)' : 'Тот самый зимний вечер под фонарём...',
       180,
       574
     );
+  }
+
+  renderCh3CompleteOverlay(ctx) {
+    ctx.fillStyle = 'rgba(13, 18, 36, 0.92)';
+    ctx.fillRect(20, 220, 320, 160);
+    ctx.strokeStyle = '#ff7b9c';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(20, 220, 320, 160);
+
+    this.assets.drawIcon(ctx, 1, 0, 162, 236, 36, 36);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffd580';
+    ctx.font = 'bold 14px monospace';
+    ctx.fillText('28 декабря · Мы — пара ♥', 180, 294);
+
+    ctx.fillStyle = '#cfe2ff';
+    ctx.font = '11px monospace';
+    ctx.fillText('Глава 3 пройдена! Глава 4 — скоро.', 180, 324);
+
+    ctx.fillStyle = '#7dff9b';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText(this.ch3CompleteTimer >= 1.2 ? '[A] В начало или выберите главу' : '…', 180, 354);
   }
 }
