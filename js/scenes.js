@@ -4,7 +4,7 @@ import {
   CocoaMinigame,
   GiftMemoryMinigame,
   ConfessionChatMinigame
-} from './minigames.js?v=10';
+} from './minigames.js?v=11';
 
 export class SceneManager {
   constructor(assets, audio, dialogue, scenesData) {
@@ -36,6 +36,15 @@ export class SceneManager {
     this.coupleAchievementUnlocked = false;
     this.achievementToastTimer = 0;
     this.ch3Done = false;
+
+    this.dormTasks = { clothes: false, lights: false, tea: false };
+    this.dormTimer = 45;
+    this.dormGuestArrived = false;
+    this.dormFadeTimer = 0;
+
+    this.endingTimer = 0;
+    this.endingSecretIndex = -1;
+    this.endingHeartPulse = 0;
 
     this.player = {
       x: 146,
@@ -77,6 +86,11 @@ export class SceneManager {
   }
 
   startChapter(chapterId) {
+    if (chapterId === 'ending') {
+      this.enterEnding();
+      return;
+    }
+
     this.currentChapterId = chapterId;
     const ch = this.data.chapters[chapterId];
     if (!ch) return;
@@ -115,6 +129,14 @@ export class SceneManager {
     if ((chapterId === 'ch3_boy_room' || chapterId === 'ch3_girl_room') && this.coupleAchievementUnlocked) {
       this.audio.playBgm('bgm_love');
     }
+    if (chapterId === 'ch4_dorm') {
+      this.dormTasks = { clothes: false, lights: false, tea: false };
+      this.dormTimer = 45;
+      this.dormGuestArrived = false;
+      this.dormFadeTimer = 0;
+      this.coupleAchievementUnlocked = true;
+      this.audio.playBgm('bgm_love');
+    }
 
     if (ch.calendarCol !== undefined) {
       this.mode = 'intro';
@@ -129,6 +151,19 @@ export class SceneManager {
     if (ch.introDialogue && ch.introDialogue.length > 0) {
       this.dialogue.start(ch.introDialogue, null, Boolean(ch.isWinter));
     }
+  }
+
+  enterEnding() {
+    this.currentChapterId = 'ending';
+    this.mode = 'ending';
+    this.endingTimer = 0;
+    this.endingSecretIndex = -1;
+    this.endingHeartPulse = 0;
+    this.coupleAchievementUnlocked = true;
+    this.minigame = null;
+    this.minigameOverlay = false;
+    this.dialogue.active = false;
+    this.audio.playBgm('bgm_love');
   }
 
   openTelegramMinigame() {
@@ -171,6 +206,14 @@ export class SceneManager {
   }
 
   getActiveHotspots(ch) {
+    if (this.currentChapterId === 'ch4_dorm') {
+      if (this.dormGuestArrived) return [];
+      const allDone = Object.values(this.dormTasks).every(Boolean);
+      if (allDone) {
+        return (ch.hotspots || []).filter((hs) => hs.id === 'dorm_door');
+      }
+      return (ch.hotspots || []).filter((hs) => hs.id !== 'dorm_door');
+    }
     if (this.currentChapterId !== 'ch1_girl_room') {
       return ch.hotspots || [];
     }
@@ -181,13 +224,6 @@ export class SceneManager {
   }
 
   handleCanvasTap(cx, cy) {
-    if (this.photoFlashTimer > 0) {
-      this.photoFlashTimer = Math.max(0, this.photoFlashTimer - dt);
-    }
-    if (this.achievementToastTimer > 0) {
-      this.achievementToastTimer = Math.max(0, this.achievementToastTimer - dt);
-    }
-
     if (this.mode === 'title') {
       this.audio.initAndPlay('bgm_winter');
       this.startChapter('ch1');
@@ -209,7 +245,31 @@ export class SceneManager {
 
     if (this.mode === 'ch3_complete') {
       if (this.ch3CompleteTimer >= 1.2) {
-        this.startChapter('ch1');
+        this.startChapter('ch4_dorm');
+      }
+      return;
+    }
+
+    if (this.mode === 'dorm_fade') {
+      if (this.dormFadeTimer >= 1.2) {
+        this.enterEnding();
+      }
+      return;
+    }
+
+    if (this.mode === 'ending') {
+      const secrets = this.data.minigames.endingSecrets || [];
+      if (typeof cx === 'number' && typeof cy === 'number') {
+        // Секретное сердечко на открытке
+        if (cx >= 292 && cx <= 342 && cy >= 494 && cy <= 552 && secrets.length > 0) {
+          this.endingSecretIndex = (this.endingSecretIndex + 1) % secrets.length;
+          this.audio.playSfx('sfx_heart');
+          return;
+        }
+        if (cy >= 584 && this.endingTimer >= 1.0) {
+          this.startChapter('ch1');
+          return;
+        }
       }
       return;
     }
@@ -380,6 +440,72 @@ export class SceneManager {
       );
       return;
     }
+    if (hs.dormTask) {
+      if (!this.dormTasks[hs.dormTask]) {
+        this.dormTasks[hs.dormTask] = true;
+        this.audio.playSfx('sfx_heart');
+      }
+      const allDone = Object.values(this.dormTasks).every(Boolean);
+      const lines = [...(hs.dialogue || [])];
+      this.dialogue.start(
+        lines,
+        () => {
+          if (allDone && !this.dormGuestArrived) {
+            this.audio.playSfx('sfx_msg');
+            this.dialogue.start([
+              {
+                speaker: 'Максим',
+                portrait: 'hero_blush',
+                text: '*Тук-тук-тук!* О, это Соня! Комната готова — бегу открывать дверь!'
+              }
+            ]);
+          }
+        },
+        Boolean(ch.isWinter)
+      );
+      return;
+    }
+    if (hs.action === 'dorm_open_door') {
+      this.dormGuestArrived = true;
+      this.player.x = 150;
+      this.player.y = 416;
+      this.player.facingLeft = false;
+      this.follower.active = true;
+      this.follower.x = 222;
+      this.follower.y = 416;
+      this.follower.facingLeft = true;
+      this.audio.playSfx('sfx_heart');
+      this.dialogue.start(
+        [
+          {
+            speaker: 'Соня',
+            portrait: 'gf_laugh',
+            text: 'Привет, Максим! С Рождеством! Как же у тебя тепло и красиво!'
+          },
+          {
+            speaker: 'Максим',
+            portrait: 'hero_smile',
+            text: 'Проходи скорее, согрейся с дороги! Я как раз заварил горячий чай и включил гирлянду.'
+          },
+          {
+            speaker: 'Соня',
+            portrait: 'gf_smile',
+            text: 'И даже порядок успел навести! За окном январский снег, а здесь так уютно…'
+          },
+          {
+            speaker: 'Максим',
+            portrait: 'hero_blush',
+            text: 'Когда ты рядом, любое место становится самым уютным на свете ♥'
+          }
+        ],
+        () => {
+          this.mode = 'dorm_fade';
+          this.dormFadeTimer = 0;
+        },
+        false
+      );
+      return;
+    }
     if (hs.action === 'ch3_boy_confess') {
       this.dialogue.start(
         hs.dialogue,
@@ -532,6 +658,25 @@ export class SceneManager {
     if (this.mode === 'ch3_complete') {
       this.ch3CompleteTimer += dt;
       if (this.ch3CompleteTimer >= 1.2 && input.justPressed('action')) {
+        this.startChapter('ch4_dorm');
+      }
+      return;
+    }
+
+    if (this.mode === 'dorm_fade') {
+      this.dormFadeTimer += dt;
+      this.updateSnow(dt);
+      if (this.dormFadeTimer >= 3.6 || (this.dormFadeTimer >= 1.2 && input.justPressed('action'))) {
+        this.enterEnding();
+      }
+      return;
+    }
+
+    if (this.mode === 'ending') {
+      this.endingTimer += dt;
+      this.endingHeartPulse += dt;
+      this.updateSnow(dt);
+      if (this.endingTimer >= 1.2 && input.justPressed('action')) {
         this.startChapter('ch1');
       }
       return;
@@ -548,6 +693,9 @@ export class SceneManager {
     }
 
     if (this.mode === 'explore') {
+      if (this.currentChapterId === 'ch4_dorm' && !this.dormGuestArrived) {
+        this.dormTimer = Math.max(0, this.dormTimer - dt);
+      }
       this.updatePlayer(dt, input);
       const maxCamX = Math.max(0, this.worldW - 360);
       const targetCamX = Math.max(0, Math.min(maxCamX, this.player.x + this.player.w / 2 - 180));
@@ -683,6 +831,11 @@ export class SceneManager {
       return;
     }
 
+    if (this.mode === 'ending') {
+      this.renderEnding(ctx);
+      return;
+    }
+
     const ch = this.data.chapters[this.currentChapterId];
     const bg = this.assets.getImage(ch.bg);
 
@@ -700,6 +853,7 @@ export class SceneManager {
         if (hs.icon) {
           if (hs.prepTask && this.girlPrepTasks[hs.prepTask]) continue;
           if (hs.mallTask && this.mallTasks[hs.mallTask]) continue;
+          if (hs.dormTask && this.dormTasks[hs.dormTask]) continue;
           const ix = hs.iconX ?? hs.x;
           const iy = hs.iconY ?? hs.y - 46;
           const isNear = this.nearbyHotspot && this.nearbyHotspot.id === hs.id;
@@ -778,6 +932,31 @@ export class SceneManager {
       ctx.fillText(done === 3 ? 'ТЦ · Всё успели! ♥' : `ТЦ · Дела: ${done}/3`, 22, 27);
     }
 
+    // Тёплое свечение гирлянды и плашка уюта в общежитии (Глава 4)
+    if (this.currentChapterId === 'ch4_dorm') {
+      if (this.dormTasks.lights) {
+        ctx.fillStyle = 'rgba(255, 198, 108, 0.11)';
+        ctx.fillRect(0, 0, 360, 640);
+      }
+      if (this.mode === 'explore' && !this.dormGuestArrived) {
+        const done = Object.values(this.dormTasks).filter(Boolean).length;
+        const sec = Math.ceil(this.dormTimer);
+        const label = done === 3
+          ? 'Тук-тук! Открой дверь Соне ♥'
+          : (sec > 0 ? `Уют: ${done}/3 · ${sec}с` : `Уют: ${done}/3 · Соня уже идёт!`);
+        ctx.fillStyle = 'rgba(13, 18, 36, 0.88)';
+        ctx.fillRect(14, 14, 242, 26);
+        ctx.strokeStyle = done === 3 ? '#7dff9b' : '#ffd580';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(14, 14, 242, 26);
+        ctx.fillStyle = done === 3 ? '#7dff9b' : '#ffd580';
+        ctx.font = 'bold 11px monospace';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, 22, 27);
+      }
+    }
+
     // Процедурный мягкий снегопад поверх уличных сцен
     if (ch.snow) {
       ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
@@ -803,6 +982,10 @@ export class SceneManager {
 
     if (this.mode === 'ch3_complete') {
       this.renderCh3CompleteOverlay(ctx);
+    }
+
+    if (this.mode === 'dorm_fade') {
+      this.renderDormFade(ctx);
     }
 
     // Сердечко в углу HUD после признания 28 декабря
@@ -897,10 +1080,120 @@ export class SceneManager {
 
     ctx.fillStyle = '#cfe2ff';
     ctx.font = '11px monospace';
-    ctx.fillText('Глава 3 пройдена! Глава 4 — скоро.', 180, 324);
+    ctx.fillText('Глава 3 пройдена! Впереди 6 января…', 180, 324);
 
     ctx.fillStyle = '#7dff9b';
     ctx.font = 'bold 11px monospace';
-    ctx.fillText(this.ch3CompleteTimer >= 1.2 ? '[A] В начало или выберите главу' : '…', 180, 354);
+    ctx.fillText(this.ch3CompleteTimer >= 1.2 ? '[A] Продолжить · Глава 4 (6 января)' : '…', 180, 354);
+  }
+
+  renderDormFade(ctx) {
+    const p = Math.min(1, this.dormFadeTimer / 1.4);
+    ctx.fillStyle = `rgba(11, 16, 33, ${0.45 + p * 0.43})`;
+    ctx.fillRect(0, 0, 360, 640);
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+    for (const s of this.snowflakes) {
+      ctx.fillRect(Math.round(s.x), Math.round(s.y), 2, 2);
+    }
+
+    ctx.fillStyle = 'rgba(13, 18, 36, 0.88)';
+    ctx.fillRect(22, 240, 316, 136);
+    ctx.strokeStyle = '#ffd580';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(22, 240, 316, 136);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffd580';
+    ctx.font = 'bold 13px monospace';
+    ctx.fillText('6 января · Свет приглушается…', 180, 274);
+
+    ctx.fillStyle = '#f4f1ea';
+    ctx.font = '11px monospace';
+    ctx.fillText('За окном тихо падает январский снег,', 180, 304);
+    ctx.fillText('а рядом — самый родной человек ♥', 180, 324);
+
+    ctx.fillStyle = '#7dff9b';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText(this.dormFadeTimer >= 1.2 ? '[A] Перейти к финальной открытке' : '…', 180, 354);
+  }
+
+  renderEnding(ctx) {
+    const bg = this.assets.getImage('bg_ending');
+    if (bg) {
+      ctx.drawImage(bg, 0, 0, 360, 640);
+    } else {
+      ctx.fillStyle = '#1e2742';
+      ctx.fillRect(0, 0, 360, 640);
+    }
+
+    // Мягкий снег поверх окна открытки
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+    for (const s of this.snowflakes) {
+      ctx.fillRect(Math.round(s.x), Math.round(s.y), 2, 2);
+    }
+
+    // Верхняя лента дат (не перекрывает центральную надпись МАКСИМ & СОНЯ)
+    ctx.fillStyle = 'rgba(13, 18, 36, 0.82)';
+    ctx.fillRect(22, 14, 316, 30);
+    ctx.strokeStyle = '#ffd580';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(22, 14, 316, 30);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffd580';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText('03.12  →  18.12  →  28.12  →  06.01', 180, 29);
+
+    // Нижняя панель открытки с личным посланием и секретным сердечком
+    ctx.fillStyle = 'rgba(13, 18, 36, 0.90)';
+    ctx.fillRect(18, 488, 324, 138);
+    ctx.strokeStyle = '#ffd580';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(18, 488, 324, 138);
+
+    const secrets = this.data.minigames.endingSecrets || [];
+    const msg = this.endingSecretIndex >= 0 && secrets[this.endingSecretIndex]
+      ? secrets[this.endingSecretIndex]
+      : 'Соня, спасибо тебе за тот самый декабрь. Пусть впереди у нас будет ещё много тёплых зимних вечеров ♥';
+
+    ctx.fillStyle = this.endingSecretIndex >= 0 ? '#ff9eb5' : '#f4f1ea';
+    ctx.font = '11px monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+
+    const words = msg.split(' ');
+    const lines = [];
+    let line = '';
+    for (const w of words) {
+      const test = line ? `${line} ${w}` : w;
+      if (ctx.measureText(test).width > 246 && line) {
+        lines.push(line);
+        line = w;
+      } else {
+        line = test;
+      }
+    }
+    if (line) lines.push(line);
+    lines.slice(0, 4).forEach((l, i) => {
+      ctx.fillText(l, 30, 502 + i * 16);
+    });
+
+    // Секретное пульсирующее сердечко справа
+    const pulse = Math.sin(this.endingHeartPulse * 4) * 2;
+    this.assets.drawIcon(ctx, 1, 0, 298, 504 + pulse, 32, 32);
+    ctx.fillStyle = '#ffd580';
+    ctx.font = 'bold 9px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('жми ♥', 314, 542);
+
+    // Нижняя кнопка перезапуска
+    ctx.fillStyle = '#7dff9b';
+    ctx.font = 'bold 11px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('[A] Сыграть историю заново · или меню ГЛАВЫ', 180, 606);
   }
 }
