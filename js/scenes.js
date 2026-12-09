@@ -4,7 +4,7 @@ import {
   CocoaMinigame,
   GiftMemoryMinigame,
   ConfessionChatMinigame
-} from './minigames.js?v=9';
+} from './minigames.js?v=10';
 
 export class SceneManager {
   constructor(assets, audio, dialogue, scenesData) {
@@ -666,13 +666,6 @@ export class SceneManager {
 
   render(ctx) {
     ctx.imageSmoothingEnabled = false;
-
-    if (this.photoFlashTimer > 0) {
-      this.photoFlashTimer = Math.max(0, this.photoFlashTimer - dt);
-    }
-    if (this.achievementToastTimer > 0) {
-      this.achievementToastTimer = Math.max(0, this.achievementToastTimer - dt);
-    }
 
     if (this.mode === 'title') {
       const titleBg = this.assets.getImage('bg_title');
